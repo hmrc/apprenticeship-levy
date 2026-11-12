@@ -42,7 +42,7 @@ trait ISpecBase
   def wireMockConfig(port: Int): Map[String, Any] = wireMockConfiguration(port) 
   
   override def fakeApplication(): Application = {
-    val conf = wireMockConfiguration(server.port())
+    val conf = wireMockConfig(server.port())
 
     GuiceApplicationBuilder()
       .configure(conf ++ additionalApplicationConfig)
