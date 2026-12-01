@@ -35,7 +35,7 @@ trait RootController extends ApiController {
   def processLink(l: HalLink): HalLink = identity(l)
 
   // scalastyle:off
-  def root: Action[AnyContent] = (withValidAcceptHeader andThen authAction) { implicit request =>
+  def root: Action[AnyContent] = withValidAcceptHeader.andThen(authAction) { implicit request =>
     // scalastyle:on
 
     val empRef: Seq[String] = request.empRef.fold(Nil)(empRef => Seq(empRef.toString))
@@ -51,4 +51,5 @@ trait RootController extends ApiController {
 
     HalResource(HalLinks(links.map(processLink).toVector), body)
   }
+
 }

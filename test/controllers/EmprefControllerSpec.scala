@@ -22,7 +22,7 @@ import java.net.URLEncoder
 import play.api.mvc.{AnyContent, BodyParser, ControllerComponents}
 import play.api.test.Helpers.stubControllerComponents
 import config.AppContext
-import connectors.DesConnector
+import connectors.IntegrationPlatformConnector
 import controllers.auth.{AuthAction, FakePrivilegedAuthAction}
 import models.api.EmploymentReference
 import utils.SpecBase
@@ -32,7 +32,7 @@ import scala.concurrent.ExecutionContext
 class EmprefControllerSpec extends SpecBase with OptionValues {
 
   val stubComponents: ControllerComponents = stubControllerComponents()
-  val mockAppContext: AppContext = mock[AppContext]
+  val mockAppContext: AppContext           = mock[AppContext]
 
   val testController: EmprefController = new EmprefController {
 
@@ -44,7 +44,7 @@ class EmprefControllerSpec extends SpecBase with OptionValues {
 
     override def parser: BodyParser[AnyContent] = controllerComponents.parsers.default
 
-    override def desConnector: DesConnector = ???
+    override def integrationPlatformConnector: IntegrationPlatformConnector = ???
 
     override def emprefUrl(ref: EmploymentReference): String = s"""/epaye/${URLEncoder.encode(ref.empref, "UTF-8")}"""
 
@@ -60,13 +60,20 @@ class EmprefControllerSpec extends SpecBase with OptionValues {
   "prepareLinks" must {
     "correctly prepare HAL for an empref" in {
       val empref = "123/AB12345"
-      val hal = testController.prepareLinks(EmploymentReference(empref))
+      val hal    = testController.prepareLinks(EmploymentReference(empref))
 
       hal.links.links must have size 4
       hal.links.links.find(_.rel == "self").value.href mustBe testController.emprefUrl(EmploymentReference(empref))
-      hal.links.links.find(_.rel == "declarations").value.href mustBe testController.declarationsUrl(EmploymentReference(empref))
-      hal.links.links.find(_.rel == "fractions").value.href mustBe testController.fractionsUrl(EmploymentReference(empref))
-      hal.links.links.find(_.rel == "employment-check").value.href mustBe testController.employmentCheckUrl(EmploymentReference(empref))
+      hal.links.links.find(_.rel == "declarations").value.href mustBe testController.declarationsUrl(
+        EmploymentReference(empref)
+      )
+      hal.links.links.find(_.rel == "fractions").value.href mustBe testController.fractionsUrl(
+        EmploymentReference(empref)
+      )
+      hal.links.links.find(_.rel == "employment-check").value.href mustBe testController.employmentCheckUrl(
+        EmploymentReference(empref)
+      )
     }
   }
+
 }

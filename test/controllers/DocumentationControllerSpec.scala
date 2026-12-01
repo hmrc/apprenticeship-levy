@@ -27,27 +27,33 @@ import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Injecting}
 import play.api.{Application, Environment, Mode}
 import config.AppContext
-import utils.{SpecBase, MockAppContext}
+import utils.SpecBase
 
 import java.io.File
 import scala.util.Failure
 
-class DocumentationControllerSpec extends SpecBase with Inside with GuiceOneAppPerSuite with Injecting with BeforeAndAfterEach {
+class DocumentationControllerSpec
+  extends SpecBase
+  with Inside
+  with GuiceOneAppPerSuite
+  with Injecting
+  with BeforeAndAfterEach {
 
-  val validDefinition = new File(getClass.getResource("/validDefinition.json").toURI)
-  val invalidDefinition = new File(getClass.getResource("/invalidDefinition.json").toURI)
+  val validDefinition                      = new File(getClass.getResource("/validDefinition.json").toURI)
+  val invalidDefinition                    = new File(getClass.getResource("/invalidDefinition.json").toURI)
   val stubComponents: ControllerComponents = stubControllerComponents()
-  val mockAppContext: MockAppContext.type = MockAppContext
+  val mockAppContext: AppContext = mock[AppContext]
+
+  when(mockAppContext.mode).thenReturn(Mode.Test)
 
   override def beforeEach(): Unit = {
     super.beforeEach()
-    mockAppContext.reset()
   }
 
   override def fakeApplication(): Application = GuiceApplicationBuilder()
     .overrides(
       bind[ControllerComponents].toInstance(stubComponents),
-      bind[AppContext].toInstance(mockAppContext.mocked)
+      bind[AppContext].toInstance(mockAppContext)
     )
     .build()
 
@@ -55,12 +61,14 @@ class DocumentationControllerSpec extends SpecBase with Inside with GuiceOneAppP
 
   "DocumentationController" must {
     "return a Failure if unable to transform definition.json" in {
-      documentationController.enrichDefinition(new java.io.FileInputStream(invalidDefinition)) must matchPattern { case Failure(_) => }
+      documentationController.enrichDefinition(new java.io.FileInputStream(invalidDefinition)) must matchPattern {
+        case Failure(_) =>
+      }
     }
 
     "return a success" when {
       "the documentation is able to be found" in {
-        when(mockAppContext.mocked.environment).thenReturn(Environment(new File(".").getCanonicalFile, this.getClass.getClassLoader, Mode.Dev))
+        when(mockAppContext.environment).thenReturn(Environment(new File(".").getCanonicalFile, this.getClass.getClassLoader, Mode.Dev))
         val result = documentationController.documentation("1.0", "employment check")(FakeRequest())
 
         status(result) mustBe OK
@@ -73,7 +81,7 @@ class DocumentationControllerSpec extends SpecBase with Inside with GuiceOneAppP
       }
 
       "the definition is able to be found with private mode enabled" in {
-        when(mockAppContext.mocked.privateModeEnabled).thenReturn(true)
+        when(mockAppContext.privateModeEnabled).thenReturn(true)
         val result = documentationController.definition()(FakeRequest())
 
         status(result) mustBe OK
@@ -82,7 +90,7 @@ class DocumentationControllerSpec extends SpecBase with Inside with GuiceOneAppP
 
     "return an error" when {
       "the documentation cannot be found" in {
-        when(mockAppContext.mocked.environment).thenReturn(Environment(new File(".").getCanonicalFile, this.getClass.getClassLoader, Mode.Dev))
+        when(mockAppContext.environment).thenReturn(Environment(new File(".").getCanonicalFile, this.getClass.getClassLoader, Mode.Dev))
         val result = documentationController.documentation("1.0", "test file")(FakeRequest())
 
         status(result) mustBe NOT_FOUND

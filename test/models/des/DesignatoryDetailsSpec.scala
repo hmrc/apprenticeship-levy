@@ -32,14 +32,11 @@
 
 package models.des
 
-
 import play.api.libs.json.Json
 import utils.SpecBase
 import models.des.DesignatoryDetailsData.*
 
-
 class DesignatoryDetailsSpec extends SpecBase {
-
   "Designatory Details" must {
     "Parse HodName json correctly" in {
       val json = Json.parse("""{"nameLine1":"nameLine1","nameLine2":"nameLine2"}""")
@@ -59,4 +56,5 @@ class DesignatoryDetailsSpec extends SpecBase {
       json.as[HodContact] mustBe HodContact(Some(HodTelephone(Some("hodTelephone"))), Some(HodEmail(Some("hodEmail"))))
     }
   }
+
 }

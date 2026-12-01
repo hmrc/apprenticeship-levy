@@ -19,14 +19,14 @@ package controllers
 import play.api.hal.{Hal, HalLink, HalResource}
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Action, AnyContent}
-import connectors.DesConnector
+import connectors.IntegrationPlatformConnector
 import controllers.auth.AuthAction
 import models.api.EmploymentReference
 import utils.DecodePath.*
 
-trait EmprefController extends DesController {
+trait EmprefController extends IntegrationPlatformController {
 
-  def desConnector: DesConnector
+  def integrationPlatformConnector: IntegrationPlatformConnector
 
   val authAction: EmploymentReference => AuthAction
 
@@ -43,13 +43,12 @@ trait EmprefController extends DesController {
 
   // scalastyle:off
   def empref(ref: EmploymentReference): Action[AnyContent] =
-    (withValidAcceptHeader andThen authAction(ref)).async {
-      implicit request =>
-        // scalastyle:on
-        desConnector.designatoryDetails(ref.empref) map {
-          details =>
-            ok(prepareLinks(ref).copy(state = Json.toJson(details).as[JsObject]))
-        } recover desErrorHandler
+    withValidAcceptHeader.andThen(authAction(ref)).async { implicit request =>
+      // scalastyle:on
+      integrationPlatformConnector
+        .designatoryDetails(ref.empref)
+        .map(details => ok(prepareLinks(ref).copy(state = Json.toJson(details).as[JsObject])))
+        .recover(desErrorHandler)
     }
 
   private[controllers] def prepareLinks(empref: EmploymentReference): HalResource =
@@ -61,4 +60,5 @@ trait EmprefController extends DesController {
         HalLink("employment-check", decodeAnyDoubleEncoding(employmentCheckUrl(empref)))
       ).map(processLink)
     )
+
 }

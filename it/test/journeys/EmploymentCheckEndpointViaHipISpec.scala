@@ -14,19 +14,8 @@
  * limitations under the License.
  */
 
-package utils
+package journeys
 
-import config.AppContext
-import org.mockito.Mockito.when
-import play.api.Mode
-
-object MockAppContext extends SpecBase {
-  val mocked = mock[AppContext]
-
-  when(mocked.mode).thenReturn(Mode.Test)
-
-  def reset() = {
-    org.mockito.Mockito.reset(mocked)
-    when(mocked.mode).thenReturn(Mode.Test)
-  }
+class EmploymentCheckEndpointViaHipISpec extends EmploymentCheckEndpointISpecBase {
+  override def wireMockConfig(port: Int): Map[String, Any] = wireMockConfigurationHip(port)
 }

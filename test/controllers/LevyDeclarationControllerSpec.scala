@@ -17,13 +17,12 @@
 package controllers
 
 import java.time.{LocalDate, LocalDateTime}
-
 import org.mockito.ArgumentMatchers.{any, anyString}
 import org.mockito.Mockito.{reset, when}
 import org.scalatest.BeforeAndAfterEach
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import play.api.Application
+import play.api.{Application, Mode}
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Injecting}
@@ -31,35 +30,40 @@ import controllers.live.LiveLevyDeclarationController
 import models.api.EmploymentReference
 import play.api.inject.bind
 import play.api.mvc.ControllerComponents
-import connectors.LiveDesConnector
+import connectors.LiveIntegrationPlatformConnector
 import controllers.auth.{FakePrivilegedAuthAction, PrivilegedAuthActionImpl}
 import play.api.test.Helpers.stubControllerComponents
 import config.AppContext
 import models.des.{ApprenticeshipLevy, EmployerPaymentSummary, EmployerPaymentsSummary}
-import utils.{SpecBase, MockAppContext}
+import utils.SpecBase
 import uk.gov.hmrc.http.NotFoundException
 
 import scala.concurrent.Future
 
-class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with GuiceOneAppPerSuite
-  with Injecting with BeforeAndAfterEach{
+class LevyDeclarationControllerSpec
+    extends SpecBase
+    with ScalaFutures
+    with GuiceOneAppPerSuite
+    with Injecting
+    with BeforeAndAfterEach {
 
-  val mockDesConnector: LiveDesConnector = mock[LiveDesConnector]
-  val stubComponents: ControllerComponents = stubControllerComponents()
-  val mockAppContext: MockAppContext.type = MockAppContext
+  val mockIntegrationPlatformConnector: LiveIntegrationPlatformConnector = mock[LiveIntegrationPlatformConnector]
+  val stubComponents: ControllerComponents                               = stubControllerComponents()
+  val mockAppContext: AppContext = mock[AppContext]
+
+  when(mockAppContext.mode).thenReturn(Mode.Test) 
 
   override def beforeEach(): Unit = {
     super.beforeEach()
-    reset(mockDesConnector)
-    mockAppContext.reset()
+    reset(mockIntegrationPlatformConnector)
   }
 
   override def fakeApplication(): Application = GuiceApplicationBuilder()
     .overrides(
-      bind[LiveDesConnector].toInstance(mockDesConnector),
+      bind[LiveIntegrationPlatformConnector].toInstance(mockIntegrationPlatformConnector),
       bind[PrivilegedAuthActionImpl].to[FakePrivilegedAuthAction],
       bind[ControllerComponents].toInstance(stubComponents),
-      bind[AppContext].toInstance(mockAppContext.mocked)
+      bind[AppContext].toInstance(mockAppContext)
     )
     .build()
 
@@ -68,16 +72,26 @@ class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with Guic
   "getting the levy declarations" must {
     "return a Not Acceptable response" when {
       "the accept header is not correct" in {
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), None, None)(FakeRequest()).futureValue
+        val response =
+          liveFractionsController.declarations(EmploymentReference("empref"), None, None)(FakeRequest()).futureValue
         response.header.status mustBe NOT_ACCEPTABLE
       }
     }
     "return a fromDateAfterToDate error" when {
       "the supplied fromDate is after the toDate" in {
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), Some(LocalDate.parse("2021-01-01")), Some(LocalDate.parse("2020-01-01")))(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(
+            EmploymentReference("empref"),
+            Some(LocalDate.parse("2021-01-01")),
+            Some(LocalDate.parse("2020-01-01"))
+          )(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe BAD_REQUEST
       }
@@ -87,20 +101,33 @@ class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with Guic
       "both the fromDate and toDate are supplied" in {
         val appLevy = ApprenticeshipLevy(10.10, 10.10, "4")
 
-        when(mockDesConnector.eps(anyString(), any())(using any(), any()))
-          .thenReturn(Future.successful(EmployerPaymentsSummary(
-            "empref",
-            Seq(EmployerPaymentSummary(
-              submissionId = 123456,
-              hmrcSubmissionTime = LocalDateTime.now(),
-              rtiSubmissionTime = LocalDateTime.now(),
-              taxYear = "20-21",
-              apprenticeshipLevy = Some(appLevy))))))
+        when(mockIntegrationPlatformConnector.eps(anyString(), any())(using any(), any()))
+          .thenReturn(
+            Future.successful(
+              EmployerPaymentsSummary(
+                "empref",
+                Seq(
+                  EmployerPaymentSummary(
+                    submissionId = 123456,
+                    hmrcSubmissionTime = LocalDateTime.now(),
+                    rtiSubmissionTime = LocalDateTime.now(),
+                    taxYear = "20-21",
+                    apprenticeshipLevy = Some(appLevy)
+                  )
+                )
+              )
+            )
+          )
 
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), None, None)(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(EmploymentReference("empref"), None, None)(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe OK
       }
@@ -108,20 +135,37 @@ class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with Guic
       "None of the dates are supplied" in {
         val appLevy = ApprenticeshipLevy(10.10, 10.10, "4")
 
-        when(mockDesConnector.eps(anyString(), any())(using any(), any()))
-          .thenReturn(Future.successful(EmployerPaymentsSummary(
-            "empref",
-            Seq(EmployerPaymentSummary(
-              submissionId = 123456,
-              hmrcSubmissionTime = LocalDateTime.now(),
-              rtiSubmissionTime = LocalDateTime.now(),
-              taxYear = "20-21",
-              apprenticeshipLevy = Some(appLevy))))))
+        when(mockIntegrationPlatformConnector.eps(anyString(), any())(using any(), any()))
+          .thenReturn(
+            Future.successful(
+              EmployerPaymentsSummary(
+                "empref",
+                Seq(
+                  EmployerPaymentSummary(
+                    submissionId = 123456,
+                    hmrcSubmissionTime = LocalDateTime.now(),
+                    rtiSubmissionTime = LocalDateTime.now(),
+                    taxYear = "20-21",
+                    apprenticeshipLevy = Some(appLevy)
+                  )
+                )
+              )
+            )
+          )
 
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), Some(LocalDate.parse("2020-01-01")), Some(LocalDate.parse("2021-01-01")))(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(
+            EmploymentReference("empref"),
+            Some(LocalDate.parse("2020-01-01")),
+            Some(LocalDate.parse("2021-01-01"))
+          )(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe OK
       }
@@ -129,20 +173,33 @@ class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with Guic
       "only the fromDate is supplied" in {
         val appLevy = ApprenticeshipLevy(10.10, 10.10, "4")
 
-        when(mockDesConnector.eps(anyString(), any())(using any(), any()))
-          .thenReturn(Future.successful(EmployerPaymentsSummary(
-            "empref",
-            Seq(EmployerPaymentSummary(
-              submissionId = 123456,
-              hmrcSubmissionTime = LocalDateTime.now(),
-              rtiSubmissionTime = LocalDateTime.now(),
-              taxYear = "20-21",
-              apprenticeshipLevy = Some(appLevy))))))
+        when(mockIntegrationPlatformConnector.eps(anyString(), any())(using any(), any()))
+          .thenReturn(
+            Future.successful(
+              EmployerPaymentsSummary(
+                "empref",
+                Seq(
+                  EmployerPaymentSummary(
+                    submissionId = 123456,
+                    hmrcSubmissionTime = LocalDateTime.now(),
+                    rtiSubmissionTime = LocalDateTime.now(),
+                    taxYear = "20-21",
+                    apprenticeshipLevy = Some(appLevy)
+                  )
+                )
+              )
+            )
+          )
 
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), Some(LocalDate.parse("2021-01-01")), None)(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(EmploymentReference("empref"), Some(LocalDate.parse("2021-01-01")), None)(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe OK
       }
@@ -150,20 +207,33 @@ class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with Guic
       "only the toDate is supplied" in {
         val appLevy = ApprenticeshipLevy(10.10, 10.10, "4")
 
-        when(mockDesConnector.eps(anyString(), any())(using any(), any()))
-          .thenReturn(Future.successful(EmployerPaymentsSummary(
-            "empref",
-            Seq(EmployerPaymentSummary(
-              submissionId = 123456,
-              hmrcSubmissionTime = LocalDateTime.now(),
-              rtiSubmissionTime = LocalDateTime.now(),
-              taxYear = "20-21",
-              apprenticeshipLevy = Some(appLevy))))))
+        when(mockIntegrationPlatformConnector.eps(anyString(), any())(using any(), any()))
+          .thenReturn(
+            Future.successful(
+              EmployerPaymentsSummary(
+                "empref",
+                Seq(
+                  EmployerPaymentSummary(
+                    submissionId = 123456,
+                    hmrcSubmissionTime = LocalDateTime.now(),
+                    rtiSubmissionTime = LocalDateTime.now(),
+                    taxYear = "20-21",
+                    apprenticeshipLevy = Some(appLevy)
+                  )
+                )
+              )
+            )
+          )
 
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), None, Some(LocalDate.parse("2021-01-01")))(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(EmploymentReference("empref"), None, Some(LocalDate.parse("2021-01-01")))(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe OK
       }
@@ -172,36 +242,62 @@ class LevyDeclarationControllerSpec extends SpecBase with ScalaFutures with Guic
     "return a notFound" when {
       "no data is found" in {
 
-        when(mockDesConnector.eps(anyString(), any())(using any(), any()))
-          .thenReturn(Future.successful(EmployerPaymentsSummary(
-            "empref",
-            Seq(EmployerPaymentSummary(
-              submissionId = 123456,
-              hmrcSubmissionTime = LocalDateTime.now(),
-              rtiSubmissionTime = LocalDateTime.now(),
-              taxYear = "20-21")))))
+        when(mockIntegrationPlatformConnector.eps(anyString(), any())(using any(), any()))
+          .thenReturn(
+            Future.successful(
+              EmployerPaymentsSummary(
+                "empref",
+                Seq(
+                  EmployerPaymentSummary(
+                    submissionId = 123456,
+                    hmrcSubmissionTime = LocalDateTime.now(),
+                    rtiSubmissionTime = LocalDateTime.now(),
+                    taxYear = "20-21"
+                  )
+                )
+              )
+            )
+          )
 
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), Some(LocalDate.parse("2020-01-01")), Some(LocalDate.parse("2021-01-01")))(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(
+            EmploymentReference("empref"),
+            Some(LocalDate.parse("2020-01-01")),
+            Some(LocalDate.parse("2021-01-01"))
+          )(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe NOT_FOUND
       }
 
-      "the desConnector returns a 404" in {
+      "the integrationPlatformConnector returns a 404" in {
 
-        when(mockDesConnector.eps(anyString(), any())(using any(), any()))
+        when(mockIntegrationPlatformConnector.eps(anyString(), any())(using any(), any()))
           .thenReturn(Future.failed(new NotFoundException("Data Not Found")))
 
-        val response = liveFractionsController.declarations(EmploymentReference("empref"), Some(LocalDate.parse("2020-01-01")), Some(LocalDate.parse("2021-01-01")))(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone")).futureValue
+        val response = liveFractionsController
+          .declarations(
+            EmploymentReference("empref"),
+            Some(LocalDate.parse("2020-01-01")),
+            Some(LocalDate.parse("2021-01-01"))
+          )(
+            FakeRequest().withHeaders(
+              "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+              "Authorization" -> "Bearer dsfda9080",
+              "Environment"   -> "clone"
+            )
+          )
+          .futureValue
 
         response.header.status mustBe NOT_FOUND
       }
     }
   }
-}
 
+}

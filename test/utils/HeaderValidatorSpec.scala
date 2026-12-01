@@ -16,10 +16,7 @@
 
 package utils
 
-import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpec
-
-abstract class HeaderValidatorSpec extends AnyWordSpec with Matchers with HeaderValidator {
+abstract class HeaderValidatorSpec extends SpecBase with HeaderValidator {
 
   "acceptHeaderValidationRules" must {
     "return false when the header value is missing" in {
@@ -56,4 +53,5 @@ abstract class HeaderValidatorSpec extends AnyWordSpec with Matchers with Header
       acceptHeaderValidationRules(Some("application/vnd.hmrc.notvalid+json")) mustBe false
     }
   }
+
 }

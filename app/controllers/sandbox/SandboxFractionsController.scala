@@ -19,15 +19,18 @@ package controllers.sandbox
 import com.google.inject.Inject
 import play.api.mvc.{BodyParsers, ControllerComponents}
 import config.AppContext
-import connectors.SandboxDesConnector
+import connectors.SandboxIntegrationPlatformConnector
 import controllers.auth.SandboxPrivilegedAuthAction
-import controllers.{DesController, FractionsCalculationDateController, FractionsController}
+import controllers.{FractionsCalculationDateController, FractionsController, IntegrationPlatformController}
 import scala.concurrent.ExecutionContext
 
-class SandboxFractionsController @Inject()(val desConnector: SandboxDesConnector,
-                                           val authAction: SandboxPrivilegedAuthAction,
-                                           val executionContext: ExecutionContext,
-                                           val parser: BodyParsers.Default,
-                                           val appContext: AppContext,
-                                           val controllerComponents: ControllerComponents
-                                           ) extends DesController with FractionsController with FractionsCalculationDateController
+class SandboxFractionsController @Inject() (
+    val integrationPlatformConnector: SandboxIntegrationPlatformConnector,
+    val authAction: SandboxPrivilegedAuthAction,
+    val executionContext: ExecutionContext,
+    val parser: BodyParsers.Default,
+    val appContext: AppContext,
+    val controllerComponents: ControllerComponents
+) extends IntegrationPlatformController
+    with FractionsController
+    with FractionsCalculationDateController

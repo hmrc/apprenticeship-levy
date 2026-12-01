@@ -26,7 +26,7 @@ import play.api.mvc.{AnyContent, BodyParser, ControllerComponents}
 import play.api.test.Helpers.*
 import play.api.test.{FakeRequest, Injecting}
 import config.AppContext
-import connectors.DesConnector
+import connectors.IntegrationPlatformConnector
 import controllers.auth.{AuthAction, FakePrivilegedAuthAction}
 import models.api.{EmploymentReference, Nino}
 import models.des.{EmploymentCheckStatus, Unknown}
@@ -38,22 +38,28 @@ import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import java.time.LocalDate
 import scala.concurrent.{ExecutionContext, Future}
 
-class EmploymentCheckControllerSpec extends SpecBase with ScalaFutures with GuiceOneAppPerSuite with Injecting with BeforeAndAfterEach {
+class EmploymentCheckControllerSpec
+    extends SpecBase
+    with ScalaFutures
+    with GuiceOneAppPerSuite
+    with Injecting
+    with BeforeAndAfterEach {
 
   val stubComponents: ControllerComponents = stubControllerComponents()
-  val mockHttp: HttpClientV2 = mock[HttpClientV2]
-  val mockAppContext: AppContext = mock[AppContext]
-  val mockRequestBuilder: RequestBuilder = mock[RequestBuilder]
+  val mockHttp: HttpClientV2               = mock[HttpClientV2]
+  val mockAppContext: AppContext           = mock[AppContext]
+  val mockRequestBuilder: RequestBuilder   = mock[RequestBuilder]
 
   val testController: EmploymentCheckController = new EmploymentCheckController {
     override implicit val executionContext: ExecutionContext = controllerComponents.executionContext
 
-    def desConnector: DesConnector = new DesConnector() {
-      override val appContext: AppContext = mockAppContext
+    def integrationPlatformConnector: IntegrationPlatformConnector = new IntegrationPlatformConnector() {
+      override val appContext: AppContext                           = mockAppContext
       override protected def auditConnector: Option[AuditConnector] = None
-      def baseUrl: String = "http://a.guide.to.nowhere/"
-      def httpClient: HttpClientV2 = mockHttp
-      override def desAuthorization: String = "localBearer"
+      def baseUrl: String                                           = "http://a.guide.to.nowhere/"
+      def hipBaseUrl: String                                        = "http://a.guide.to.nowhere/"
+      def httpClient: HttpClientV2                                  = mockHttp
+      override def desAuthorization: String                         = "localBearer"
 
       override def desEnvironment: String = "localEnv"
     }
@@ -76,33 +82,41 @@ class EmploymentCheckControllerSpec extends SpecBase with ScalaFutures with Guic
     "return a success response" when {
       "the user is employed" in {
         val fromDate: LocalDate = LocalDate.parse("2020-07-22")
-        val toDate: LocalDate = LocalDate.parse("2021-07-22")
-        val nino = Nino("AA12345A")
+        val toDate: LocalDate   = LocalDate.parse("2021-07-22")
+        val nino                = Nino("AA12345A")
 
         when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
         when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any())).thenReturn(Future.successful(Right(EmploymentCheckStatus(true))))
+        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any()))
+          .thenReturn(Future.successful(Right(EmploymentCheckStatus(true))))
 
-        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone"))
+        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(
+          FakeRequest().withHeaders(
+            "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+            "Authorization" -> "Bearer dsfda9080",
+            "Environment"   -> "clone"
+          )
+        )
 
         status(response) mustBe OK
       }
       "the user is not employed" in {
         val fromDate: LocalDate = LocalDate.parse("2020-07-22")
-        val toDate: LocalDate = LocalDate.parse("2021-07-22")
-        val nino = Nino("AA12345A")
+        val toDate: LocalDate   = LocalDate.parse("2021-07-22")
+        val nino                = Nino("AA12345A")
 
         when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
         when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any())).thenReturn(Future.successful(Right(EmploymentCheckStatus(false))))
+        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any()))
+          .thenReturn(Future.successful(Right(EmploymentCheckStatus(false))))
 
-        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone"))
+        val response = testController.check(
+          EmploymentReference("empref"), nino, fromDate, toDate)(FakeRequest().withHeaders(
+            "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+            "Authorization" -> "Bearer dsfda9080",
+            "Environment"   -> "clone"
+          )
+        )
 
         status(response) mustBe OK
       }
@@ -110,38 +124,45 @@ class EmploymentCheckControllerSpec extends SpecBase with ScalaFutures with Guic
     "return an error" when {
       "the user's employment is unknown" in {
         val fromDate: LocalDate = LocalDate.parse("2020-07-22")
-        val toDate: LocalDate = LocalDate.parse("2021-07-22")
-        val nino = Nino("AA12345A")
+        val toDate: LocalDate   = LocalDate.parse("2021-07-22")
+        val nino                = Nino("AA12345A")
 
         when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
         when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any())).thenReturn(Future.successful(Right(Unknown)))
+        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any()))
+          .thenReturn(Future.successful(Right(Unknown)))
 
-        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone"))
+        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(
+          FakeRequest().withHeaders(
+            "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+            "Authorization" -> "Bearer dsfda9080",
+            "Environment"   -> "clone"
+          )
+        )
 
         status(response) mustBe NOT_FOUND
-
       }
+ 
       "the supplied fromDate is after the toDate" in {
 
         val fromDate: LocalDate = LocalDate.parse("2021-07-22")
-        val toDate: LocalDate = LocalDate.parse("2020-07-22")
-        val nino = Nino("AA12345A")
+        val toDate: LocalDate   = LocalDate.parse("2020-07-22")
+        val nino                = Nino("AA12345A")
 
         when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
         when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any())).thenReturn(Future.successful(Right(EmploymentCheckStatus(true))))
+        when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, EmploymentCheckStatus]](using any(), any()))
+          .thenReturn(Future.successful(Right(EmploymentCheckStatus(true))))
 
-        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(FakeRequest().withHeaders(
-          "ACCEPT"->"application/vnd.hmrc.1.0+json",
-          "Authorization"->"Bearer dsfda9080",
-          "Environment"->"clone"))
+        val response = testController.check(EmploymentReference("empref"), nino, fromDate, toDate)(
+          FakeRequest().withHeaders(
+            "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+            "Authorization" -> "Bearer dsfda9080",
+            "Environment"   -> "clone"
+          )
+        )
 
         status(response) mustBe BAD_REQUEST
-
       }
     }
   }

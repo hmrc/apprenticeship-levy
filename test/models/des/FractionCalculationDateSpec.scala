@@ -38,9 +38,9 @@ class FractionCalculationDateSpec extends SpecBase {
 
         val result = Json.toJson(obj)
 
-        val date = result \ "date"
-        date.as[String] mustBe "2015-03-06"
+        (result \ "date").as[String] mustBe "2015-03-06"
       }
     }
   }
+
 }

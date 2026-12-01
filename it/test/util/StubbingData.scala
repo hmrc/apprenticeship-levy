@@ -23,19 +23,18 @@ import java.util.UUID.randomUUID
 import scala.io.{BufferedSource, Source}
 import scala.util.Using
 
-object StubbingData {
+trait StubbingData {
 
   def stubbedConfigPath: String = sys.props.getOrElse("WIREMOCK_MAPPINGS", "./it/test/resources")
-  def resourcePath: String = sys.props.getOrElse("RESOURCE_PATH", "./it/test/resources")
-  def standardDesHeaders(): Seq[(String,String)] = Seq("ACCEPT"->"application/vnd.hmrc.1.0+json",
-    "Environment"->"isit",
-    "Authorization"->"Bearer 2423324")
+  def resourcePath: String      = sys.props.getOrElse("RESOURCE_PATH", "./it/test/resources")
+
+  def standardDesHeaders(): Seq[(String, String)] =
+    Seq("ACCEPT" -> "application/vnd.hmrc.1.0+json", "Environment" -> "isit", "Authorization" -> "Bearer 2423324")
+
   def asString(filename: String): String = {
     val fileBuffer: BufferedSource = Source.fromFile(s"$resourcePath/data/expected/$filename")
 
-    Using(fileBuffer) {
-      file => file.getLines().mkString("\n")
-    }.get
+    Using(fileBuffer)(file => file.getLines().mkString("\n")).get
   }
 
   val auuid1: UUID = randomUUID()
@@ -47,29 +46,44 @@ object StubbingData {
 
   val validReadURL1 = "/authorise/read/epaye/AB12345?privilegedAccess=read:apprenticeship-levy"
   val validReadURL2 = "/authorise/read/epaye/123%2FAB12345?privilegedAccess=read:apprenticeship-levy"
-  val faultURL1 = "/authorise/read/epaye/malformed?privilegedAccess=read:apprenticeship-levy"
-  val invalidReadURL1 = "/authorise/read/epaye/(400|401|403|404|500|503|empty|malformed|timeout)%2FAB12345\\?privilegedAccess=read:apprenticeship-levy"
+  val faultURL1     = "/authorise/read/epaye/malformed?privilegedAccess=read:apprenticeship-levy"
+
+  val invalidReadURL1 =
+    "/authorise/read/epaye/(400|401|403|404|500|503|empty|malformed|timeout)%2FAB12345\\?privilegedAccess=read:apprenticeship-levy"
+
   val validRead = "/authorise/read/epaye/(.*)\\?privilegedAccess=read:apprenticeship-levy"
 
   def wireMockConfiguration(serverPort: Int): Map[String, Any] = Map(
-    "play.ws.timeout.request" -> "500 milliseconds",
-    "play.ws.timeout.connection" -> "500 milliseconds",
-    "microservice.services.stub-auth.port" -> serverPort,
-    "microservice.services.stub-auth.path" -> "",
-    "microservice.services.stub-des.port" -> serverPort,
-    "microservice.services.stub-des.path" -> "",
-    "microservice.services.des.port" -> serverPort,
-    "microservice.services.des.path" -> "",
-    "microservice.services.auth.port" -> serverPort,
-    "microservice.services.auth.path" -> "",
-    "microservice.private-mode" -> "true",
+    "play.ws.timeout.request"               -> "500 milliseconds",
+    "play.ws.timeout.connection"            -> "500 milliseconds",
+    "featureFlags.hip.api-5965"             -> false,
+    "featureFlags.hip.api-6017"             -> false,
+    "microservice.services.stub-auth.port"  -> serverPort,
+    "microservice.services.stub-auth.path"  -> "",
+    "microservice.services.stub-des.port"   -> serverPort,
+    "microservice.services.stub-des.path"   -> "",
+    "microservice.services.des.port"        -> serverPort,
+    "microservice.services.des.path"        -> "",
+    "microservice.services.auth.port"       -> serverPort,
+    "microservice.services.auth.path"       -> "",
+    "microservice.private-mode"             -> "true",
     "microservice.allowlisted-applications" -> "myappid1,myappid2"
   )
 
+  def wireMockConfigurationHip(serverPort: Int): Map[String, Any] =
+    wireMockConfiguration(serverPort) ++ Map(
+      "featureFlags.hip.api-5965"           -> true,
+      "featureFlags.hip.api-6017"           -> true,
+      "microservice.services.stub-hip.port" -> serverPort,
+      "microservice.services.stub-hip.path" -> "",
+      "microservice.services.hip.port"      -> serverPort,
+      "microservice.services.hip.path"      -> ""
+    )
+
   def genEmpref: Gen[String] = (for {
-    c <- Gen.alphaLowerChar
+    c  <- Gen.alphaLowerChar
     cs <- Gen.listOf(Gen.alphaNumChar)
-  } yield (c::cs).mkString).suchThat(_.forall(c => c.isLetter || c.isDigit))
+  } yield (c :: cs).mkString).suchThat(_.forall(c => c.isLetter || c.isDigit))
 
   def genNino: Gen[String] = (for {
     c1 <- Gen.alphaUpperChar
@@ -77,4 +91,5 @@ object StubbingData {
     cs <- Gen.listOf(Gen.numChar)
     c3 <- Gen.oneOf('A', 'B', 'C', 'D')
   } yield s"$c1$c2${cs.mkString}$c3").suchThat(_.forall(c => c.isLetter || c.isDigit))
+
 }

@@ -16,12 +16,11 @@
 
 package controllers
 
-import org.slf4j.MDC
 import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, Result}
 import config.AppContext
-import connectors.DesConnector
+import connectors.IntegrationPlatformConnector
 import controllers.ErrorResponses.ErrorNotFound
 import controllers.auth.AuthAction
 import models.api.{EmploymentReference, LevyDeclaration, LevyDeclarations}
@@ -33,62 +32,65 @@ import java.time.LocalDate
 import scala.concurrent.Future
 
 trait LevyDeclarationController extends Logging {
-  self: DesController =>
+  self: IntegrationPlatformController =>
 
   val appContext: AppContext
-  def desConnector: DesConnector
+  def integrationPlatformConnector: IntegrationPlatformConnector
   val authAction: AuthAction
 
   // scalastyle:off
-  def declarations(ref: EmploymentReference, fromDate: Option[LocalDate], toDate: Option[LocalDate]): Action[AnyContent] =
-    (withValidAcceptHeader andThen authAction).async {
-      implicit request =>
-        // scalastyle:on
-        if (fromDate.isDefined && toDate.isDefined && fromDate.get.isAfter(toDate.get))
-          Future.successful(ErrorResponseUtils.errorResponseToResult(ErrorResponses.ErrorFromDateAfterToDate))
-        else
-          retrieveDeclarations(toDESFormat(ref.empref), toDateRange(fromDate, toDate))
-            .map { ds =>
-              val results = ds.sortWith { (first: LevyDeclaration, second: LevyDeclaration) =>
-                first.submissionTime.isAfter(second.submissionTime) && first.id >= second.id
-              }
-              buildResult(results, ref.empref)
-            }.recover(desErrorHandler)
+  def declarations(
+      ref: EmploymentReference,
+      fromDate: Option[LocalDate],
+      toDate: Option[LocalDate]
+  ): Action[AnyContent] =
+    withValidAcceptHeader.andThen(authAction).async { implicit request =>
+      // scalastyle:on
+      if (fromDate.isDefined && toDate.isDefined && fromDate.get.isAfter(toDate.get))
+        Future.successful(ErrorResponseUtils.errorResponseToResult(ErrorResponses.ErrorFromDateAfterToDate))
+      else
+        retrieveDeclarations(toDESFormat(ref.empref), toDateRange(fromDate, toDate))
+          .map { ds =>
+            val results = ds.sortWith { (first: LevyDeclaration, second: LevyDeclaration) =>
+              first.submissionTime.isAfter(second.submissionTime) && first.id >= second.id
+            }
+            buildResult(results, ref.empref)
+          }
+          .recover(desErrorHandler)
     }
 
-  private[controllers] def retrieveDeclarations(empref: String, dateRange: DateRange)(implicit hc: HeaderCarrier): Future[Seq[LevyDeclaration]] = {
-    desConnector
+  private[controllers] def retrieveDeclarations(empref: String, dateRange: DateRange)(
+      implicit hc: HeaderCarrier
+  ): Future[Seq[LevyDeclaration]] =
+    integrationPlatformConnector
       .eps(empref, dateRange)
-      .map(
-        employerPayments =>
-          employerPayments.eps.flatMap(EmployerPaymentSummary.toDeclarations)
-      )
+      .map(employerPayments => employerPayments.eps.flatMap(EmployerPaymentSummary.toDeclarations))
       .recover {
         /*
-        * The etmp charges call can return 404 if either the empref is unknown or there is no data for the tax year.
-        * We don't know which one it might be, so convert a 404 to an empty result. The controller can decide
-        * if it wants to return a 404 if all calls to `charges` return no results.
+         * The etmp charges call can return 404 if either the empref is unknown or there is no data for the tax year.
+         * We don't know which one it might be, so convert a 404 to an empty result. The controller can decide
+         * if it wants to return a 404 if all calls to `charges` return no results.
          */
         case t: NotFoundException =>
-          logger.warn(s"Client ${MDC.get("X-Client-ID")} DES error: ${t.getMessage}, API returning empty sequence")
+          logger.warn(s"DES error: ${t.getMessage}, API returning empty sequence")
           Nil
       }
-  }
 
-  private[controllers] def toDateRange(fromDate: Option[LocalDate], toDate: Option[LocalDate]): DateRange = (fromDate, toDate) match {
-    case (None, None) => ClosedDateRange(LocalDate.now().minusYears(appContext.defaultNumberOfDeclarationYears), LocalDate.now())
-    case (Some(from), Some(to)) => ClosedDateRange(from, to)
-    case (None, Some(to)) => ClosedDateRange(to.minusYears(appContext.defaultNumberOfDeclarationYears), to)
-    case (Some(from), None) => ClosedDateRange(from, LocalDate.now())
-  }
+  private[controllers] def toDateRange(fromDate: Option[LocalDate], toDate: Option[LocalDate]): DateRange =
+    (fromDate, toDate) match {
+      case (None, None) =>
+        ClosedDateRange(LocalDate.now().minusYears(appContext.defaultNumberOfDeclarationYears), LocalDate.now())
+      case (Some(from), Some(to)) => ClosedDateRange(from, to)
+      case (None, Some(to))       => ClosedDateRange(to.minusYears(appContext.defaultNumberOfDeclarationYears), to)
+      case (Some(from), None)     => ClosedDateRange(from, LocalDate.now())
+    }
 
-  private[controllers] def buildResult(ds: Seq[LevyDeclaration], empref: String): Result = {
+  private[controllers] def buildResult(ds: Seq[LevyDeclaration], empref: String): Result =
     if (ds.nonEmpty) {
       Ok(Json.toJson(LevyDeclarations(empref, ds)))
-    }
-    else {
-      logger.warn(s"Client ${MDC.get("X-Client-ID")} DES returned empty list of declarations: API returning not found")
+    } else {
+      logger.warn("DES returned empty list of declarations: API returning not found")
       ErrorResponseUtils.errorResponseToResult(ErrorNotFound)
     }
-  }
+
 }

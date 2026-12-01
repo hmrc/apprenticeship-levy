@@ -18,8 +18,14 @@ package utils
 
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.OptionValues
+import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar
 
-trait SpecBase extends AnyWordSpec with Matchers with MockitoSugar with OptionValues with ScalaFutures with IntegrationPatience
+trait SpecBase
+  extends AnyWordSpec
+  with Matchers
+  with MockitoSugar
+  with OptionValues
+  with ScalaFutures
+  with IntegrationPatience

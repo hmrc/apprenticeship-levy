@@ -18,12 +18,18 @@ package journeys
 
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
-import org.scalatest.wordspec.AnyWordSpec
 import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
-import play.api.test.Helpers.{GET, contentAsJson, contentType, defaultAwaitTimeout, route, status, writeableOf_AnyContentAsEmpty}
-import util.StubbingData.*
+import play.api.test.Helpers.{
+  GET,
+  contentAsJson,
+  contentType,
+  defaultAwaitTimeout,
+  route,
+  status,
+  writeableOf_AnyContentAsEmpty
+}
 import util.ISpecBase
 
 class FractionsCalculationDateEndpointISpec
@@ -69,7 +75,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe REQUEST_TIMEOUT
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_GATEWAY_TIMEOUT","message":"DES not responding error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_GATEWAY_TIMEOUT","message":"DES not responding error"}"""
+            )
           }
 
           "return http status 503 when empty response" in {
@@ -96,7 +104,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe NOT_FOUND
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_NOT_FOUND","message":"DES endpoint or EmpRef not found"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_NOT_FOUND","message":"DES endpoint or EmpRef not found"}"""
+            )
           }
 
           "return http status 503 when DES HTTP 500" in {
@@ -110,7 +120,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe SERVICE_UNAVAILABLE
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_BACKEND_FAILURE","message":"DES 5xx error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_BACKEND_FAILURE","message":"DES 5xx error"}"""
+            )
           }
 
           "return http status 503 when DES HTTP 503" in {
@@ -124,7 +136,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe SERVICE_UNAVAILABLE
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_BACKEND_FAILURE","message":"DES 5xx error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_BACKEND_FAILURE","message":"DES 5xx error"}"""
+            )
           }
 
           "return http status 401 when DES HTTP 401" in {
@@ -136,9 +150,11 @@ class FractionsCalculationDateEndpointISpec
 
             val result = route(app, request).get
 
-            status(result) mustBe 401
+            status(result) mustBe UNAUTHORIZED
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_UNAUTHORIZED","message":"DES unauthorised error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_UNAUTHORIZED","message":"DES unauthorised error"}"""
+            )
           }
 
           "return http status 403 when DES HTTP 403" in {
@@ -152,7 +168,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe FORBIDDEN
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_FORBIDDEN","message":"DES forbidden error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_FORBIDDEN","message":"DES forbidden error"}"""
+            )
           }
 
           "return http status 429 when DES HTTP 429" in {
@@ -166,7 +184,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe TOO_MANY_REQUESTS
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_TOO_MANY_REQUESTS","message":"DES too many requests"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_TOO_MANY_REQUESTS","message":"DES too many requests"}"""
+            )
           }
 
           "return http status 408 when DES HTTP 408" in {
@@ -180,7 +200,9 @@ class FractionsCalculationDateEndpointISpec
 
             status(result) mustBe REQUEST_TIMEOUT
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"DES_ERROR_TIMEOUT","message":"DES not responding error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"DES_ERROR_TIMEOUT","message":"DES not responding error"}"""
+            )
           }
 
           "return http status 503 when DES HTTP 409" in {

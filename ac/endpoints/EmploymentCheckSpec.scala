@@ -5,6 +5,7 @@ import java.io.File
 import org.scalatest.matchers.must.Matchers.*
 import org.scalatest.*
 import org.scalatest.concurrent.{Eventually, IntegrationPatience}
+import play.api.http.Status.OK
 import play.api.libs.json.Json
 import scalaj.http.Http
 
@@ -35,7 +36,7 @@ class EmploymentCheckSpec extends FunctionalSpec with Eventually with Integratio
           }
 
           info(result.body)
-          result.code mustBe 200
+          result.code mustBe OK
           result.contentType mustBe Some("application/json")
           Json.parse(result.body) mustBe (expectedJson \ "response").get
         }

@@ -16,16 +16,12 @@
 
 package utils
 
-import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpec
-
-class DataTransformerSpec extends AnyWordSpec with Matchers {
-
+class DataTransformerSpec extends SpecBase {
   val sut = new DataTransformer()
 
   "transform" must {
 
-    val input = "{randomSubmissionId}," * 100
+    val input  = "{randomSubmissionId}," * 100
     val result = sut.transform(input).split(',')
 
     "produce 100 results" in { result.length mustBe 100 }
@@ -38,4 +34,5 @@ class DataTransformerSpec extends AnyWordSpec with Matchers {
 
     "produce values beginning with 9" in { result.forall(_.head == '9') mustBe true }
   }
+
 }

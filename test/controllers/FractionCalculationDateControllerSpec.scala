@@ -20,12 +20,13 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{reset, verify, when}
 import org.scalatest.BeforeAndAfterEach
+import play.api.http.Status.INTERNAL_SERVER_ERROR
 import play.api.libs.json.Json
 import play.api.mvc.{AnyContent, BodyParser, ControllerComponents, Result}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import config.AppContext
-import connectors.DesConnector
+import connectors.IntegrationPlatformConnector
 import controllers.auth.{AuthAction, FakePrivilegedAuthAction}
 import models.des.FractionCalculationDate
 import utils.SpecBase
@@ -40,17 +41,19 @@ import scala.concurrent.{ExecutionContext, Future}
 class FractionCalculationDateControllerSpec extends SpecBase with BeforeAndAfterEach {
 
   val stubComponents: ControllerComponents = stubControllerComponents()
-  val mockAppContext: AppContext = mock[AppContext]
-  val mockHttp: HttpClientV2 = mock[HttpClientV2]
-  val mockRequestBuilder: RequestBuilder = mock[RequestBuilder]
+  val mockAppContext: AppContext           = mock[AppContext]
+  val mockHttp: HttpClientV2               = mock[HttpClientV2]
+  val mockRequestBuilder: RequestBuilder   = mock[RequestBuilder]
 
-  def controller : FractionsCalculationDateController = new FractionsCalculationDateController with DesController {
-    def desConnector: DesConnector = new DesConnector() {
-      override val appContext: AppContext = mockAppContext
+  def controller: FractionsCalculationDateController = new FractionsCalculationDateController
+    with IntegrationPlatformController {
+    def integrationPlatformConnector: IntegrationPlatformConnector = new IntegrationPlatformConnector() {
+      override val appContext: AppContext                           = mockAppContext
       override protected def auditConnector: Option[AuditConnector] = None
-      def baseUrl: String = "http://a.guide.to.nowhere/"
-      def httpClient: HttpClientV2 = mockHttp
-      override def desAuthorization: String = "localBearer"
+      def baseUrl: String                                           = "http://a.guide.to.nowhere/"
+      def hipBaseUrl: String                                        = "http://a.guide.to.nowhere/"
+      def httpClient: HttpClientV2                                  = mockHttp
+      override def desAuthorization: String                         = "localBearer"
 
       override def desEnvironment: String = "localEnv"
     }
@@ -72,6 +75,7 @@ class FractionCalculationDateControllerSpec extends SpecBase with BeforeAndAfter
 
   override def beforeEach(): Unit = {
     super.beforeEach()
+    reset(mockRequestBuilder)
     reset(mockAppContext)
     reset(mockHttp)
   }
@@ -81,52 +85,78 @@ class FractionCalculationDateControllerSpec extends SpecBase with BeforeAndAfter
       val headerCarrierCaptor: ArgumentCaptor[HeaderCarrier] = ArgumentCaptor.forClass(classOf[HeaderCarrier])
       when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-      when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, FractionCalculationDate]](using any(), any())).thenReturn(Future.successful(Right(FractionCalculationDate(LocalDate.of(2016,11,3)))))
+      when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, FractionCalculationDate]](using any(), any()))
+        .thenReturn(Future.successful(Right(FractionCalculationDate(LocalDate.of(2016, 11, 3)))))
 
-      val response = controller.fractionCalculationDate()(FakeRequest().withHeaders("ACCEPT"->"application/vnd.hmrc.1.0+json",
-                                                                                                    "Authorization"->"Bearer dsfda9080",
-                                                                                                    "Environment"->"clone"))
+      val response = controller.fractionCalculationDate()(
+        FakeRequest().withHeaders(
+          "ACCEPT"        -> "application/vnd.hmrc.1.0+json",
+          "Authorization" -> "Bearer dsfda9080",
+          "Environment"   -> "clone"
+        )
+      )
 
       status(response) mustBe OK
 
       verify(mockHttp).get(any())(using headerCarrierCaptor.capture())
-  
-      val actualHeaderCarrier = headerCarrierCaptor.getValue
+
+      val actualHeaderCarrier   = headerCarrierCaptor.getValue
       val expectedHeaderCarrier = HeaderCarrier(Some(Authorization("Bearer ABC")))
       actualHeaderCarrier.authorization mustBe expectedHeaderCarrier.authorization
-      actualHeaderCarrier.extraHeaders mustBe Seq(("X-Client-ID","Unknown caller"),("X-Client-Authorization-Token","Unknown caller"),("Environment","clone"))
+      actualHeaderCarrier.extraHeaders mustBe Seq(
+        ("X-Client-ID", "Unknown caller"),
+        ("X-Client-Authorization-Token", "Unknown caller"),
+        ("Environment", "clone")
+      )
     }
 
     "not fail if environment header not supplied" in {
       val headerCarrierCaptor: ArgumentCaptor[HeaderCarrier] = ArgumentCaptor.forClass(classOf[HeaderCarrier])
-      val urlCaptor: ArgumentCaptor[URL] = ArgumentCaptor.forClass(classOf[URL])
+      val urlCaptor: ArgumentCaptor[URL]                     = ArgumentCaptor.forClass(classOf[URL])
 
       when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-      when(mockRequestBuilder.execute[FractionCalculationDate](using any(), any())).thenReturn(Future.successful(FractionCalculationDate(LocalDate.of(2016,11,3))))
+      when(mockRequestBuilder.execute[FractionCalculationDate](using any(), any()))
+        .thenReturn(Future.successful(FractionCalculationDate(LocalDate.of(2016, 11, 3))))
 
-      await(controller.fractionCalculationDate()(FakeRequest().withHeaders("ACCEPT"->"application/vnd.hmrc.1.0+json",
-                                                                                                    "Authorization"->"Bearer dsfda9080")))
+      await(
+        controller.fractionCalculationDate()(
+          FakeRequest().withHeaders("ACCEPT" -> "application/vnd.hmrc.1.0+json", "Authorization" -> "Bearer dsfda9080")
+        )
+      )
+
       verify(mockHttp).get(urlCaptor.capture())(using headerCarrierCaptor.capture())
 
-      val actualHeaderCarrier = headerCarrierCaptor.getValue
+      val actualHeaderCarrier   = headerCarrierCaptor.getValue
       val expectedHeaderCarrier = HeaderCarrier(Some(Authorization("Bearer ABC")))
       actualHeaderCarrier.authorization mustBe expectedHeaderCarrier.authorization
-      actualHeaderCarrier.extraHeaders mustBe Seq(("X-Client-ID","Unknown caller"),("X-Client-Authorization-Token","Unknown caller"),("Environment","clone"))
+      actualHeaderCarrier.extraHeaders mustBe Seq(
+        ("X-Client-ID", "Unknown caller"),
+        ("X-Client-Authorization-Token", "Unknown caller"),
+        ("Environment", "clone")
+      )
     }
 
     "recover from exceptions" in {
       when(mockHttp.get(any())(using any())).thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.setHeader(any())).thenReturn(mockRequestBuilder)
-      when(mockRequestBuilder.execute[FractionCalculationDate](using any(), any())).thenReturn(Future.failed(UpstreamErrorResponse.apply(
-        """DES 5xx error: uk.gov.hmrc.play.http.Upstream5xxResponse: GET of 'http://localhost:8080/fraction-calculation-date' returned 503.
-          | Response body: '{"reason" : "Backend systems not working"}'""".stripMargin,500)))
+      when(mockRequestBuilder.execute[FractionCalculationDate](using any(), any())).thenReturn(
+        Future.failed(
+          UpstreamErrorResponse.apply(
+            """DES 5xx error: uk.gov.hmrc.play.http.Upstream5xxResponse: GET of 'http://localhost:8080/fraction-calculation-date' returned 503.
+              | Response body: '{"reason" : "Backend systems not working"}'""".stripMargin,
+            INTERNAL_SERVER_ERROR
+          )
+        )
+      )
 
-      val response: Future[Result] = controller.fractionCalculationDate()(FakeRequest().withHeaders("ACCEPT"->"application/vnd.hmrc.1.0+json",
-                                                                                                    "Authorization"->"Bearer dsfda9080"))
+      val response: Future[Result] = controller.fractionCalculationDate()(
+        FakeRequest().withHeaders("ACCEPT" -> "application/vnd.hmrc.1.0+json", "Authorization" -> "Bearer dsfda9080")
+      )
 
       status(response) mustBe SERVICE_UNAVAILABLE
       contentAsJson(response) mustBe Json.parse("""{"code":"DES_ERROR_BACKEND_FAILURE","message":"DES 5xx error"}""")
     }
   }
+
 }

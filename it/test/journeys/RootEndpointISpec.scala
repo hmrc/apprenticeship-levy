@@ -18,12 +18,10 @@ package journeys
 
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
-import org.scalatest.wordspec.AnyWordSpec
 import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{GET, contentAsJson, contentType, defaultAwaitTimeout, route, status, writeableOf_AnyContentAsEmpty}
-import util.StubbingData.*
 import util.ISpecBase
 
 class RootEndpointISpec
@@ -54,10 +52,13 @@ class RootEndpointISpec
                              |    "state": "Activated"
                              |  }
                              |  ]}""".stripMargin
-            stubPostServerWithId(aResponse()
-              .withBody(response),
-              "/auth/authorise")
-            val request = FakeRequest(GET, s"/").withHeaders(standardDesHeaders()*)
+            stubPostServerWithId(
+              aResponse()
+                .withBody(response),
+              "/auth/authorise"
+            )
+
+            val request  = FakeRequest(GET, s"/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -76,13 +77,16 @@ class RootEndpointISpec
               .withStatusMessage("Not authorised.")
               .withHeader("WWW-Authenticate", "MDTP detail=\"SessionRecordNotFound\""),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
             status(result) mustBe UNAUTHORIZED
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"AUTH_ERROR_UNAUTHORIZED","message":"No active session error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"AUTH_ERROR_UNAUTHORIZED","message":"No active session error"}"""
+            )
           }
 
           "return 403 when Auth returns 403" in {
@@ -90,13 +94,16 @@ class RootEndpointISpec
               .withStatus(FORBIDDEN)
               .withStatusMessage("Forbidden."),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
             status(result) mustBe FORBIDDEN
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"AUTH_ERROR_FORBIDDEN","message":"Auth forbidden error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"AUTH_ERROR_FORBIDDEN","message":"Auth forbidden error"}"""
+            )
           }
 
           "return 503 when Auth returns 404" in {
@@ -104,6 +111,7 @@ class RootEndpointISpec
               .withStatus(NOT_FOUND)
               .withStatusMessage("Not found."),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
@@ -132,6 +140,7 @@ class RootEndpointISpec
             stubPostServerWithId(aResponse()
               .withFault(Fault.EMPTY_RESPONSE),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
@@ -146,13 +155,16 @@ class RootEndpointISpec
               .withStatus(OK)
               .withFixedDelay(1000*60),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
             status(result) mustBe REQUEST_TIMEOUT
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"AUTH_ERROR_GATEWAY_TIMEOUT","message":"Auth not responding error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"AUTH_ERROR_GATEWAY_TIMEOUT","message":"Auth not responding error"}"""
+            )
           }
 
           "return 503 when Auth returns 503" in {
@@ -160,13 +172,16 @@ class RootEndpointISpec
               .withStatus(SERVICE_UNAVAILABLE)
               .withStatusMessage("Backend systems failing"),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
             status(result) mustBe SERVICE_UNAVAILABLE
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"AUTH_ERROR_BACKEND_FAILURE","message":"Auth 5xx error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"AUTH_ERROR_BACKEND_FAILURE","message":"Auth 5xx error"}"""
+            )
           }
 
           "return http status 429 when Auth HTTP 429" in {
@@ -174,13 +189,16 @@ class RootEndpointISpec
               .withStatus(TOO_MANY_REQUESTS)
               .withBody("""{"reason" : "Drowning in requests"}"""),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
             status(result) mustBe TOO_MANY_REQUESTS
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"AUTH_ERROR_TOO_MANY_REQUESTS","message":"Auth too many requests"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"AUTH_ERROR_TOO_MANY_REQUESTS","message":"Auth too many requests"}"""
+            )
           }
 
           "return http status 503 when Auth HTTP 409" in {
@@ -188,6 +206,7 @@ class RootEndpointISpec
               .withStatus(LENGTH_REQUIRED)
               .withBody("""{"reason" : "Some Auth 411 error"}"""),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
@@ -202,13 +221,16 @@ class RootEndpointISpec
               .withStatus(REQUEST_TIMEOUT)
               .withBody("""{"reason" : "Not responding"}"""),
               "/auth/authorise")
+
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
             status(result) mustBe REQUEST_TIMEOUT
             contentType(result) mustBe Some("application/json")
-            contentAsJson(result) mustBe Json.parse("""{"code":"AUTH_ERROR_TIMEOUT","message":"Auth not responding error"}""")
+            contentAsJson(result) mustBe Json.parse(
+              """{"code":"AUTH_ERROR_TIMEOUT","message":"Auth not responding error"}"""
+            )
           }
 
           "return http status 503 when Auth HTTP 400" in {
@@ -216,6 +238,7 @@ class RootEndpointISpec
               .withStatus(BAD_REQUEST)
               .withBody("""{"reason" : "Not responding"}"""),
               "/auth/authorise")
+ 
             val request = FakeRequest(GET, "/").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get

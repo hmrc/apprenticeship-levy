@@ -34,6 +34,7 @@ class CustomErrorHandlerSpec extends SpecBase {
 
   val mockAuditConnector: AuditConnector = mock[AuditConnector]
   val mockHttpAuditEvent: HttpAuditEvent = mock[HttpAuditEvent]
+
   val configuration: Configuration = Configuration(
     "appName"                                         -> "myApp",
     "bootstrap.errorHandler.warnOnly.statusCodes"     -> Nil,
@@ -58,6 +59,7 @@ class CustomErrorHandlerSpec extends SpecBase {
     httpAuditEvent = mockHttpAuditEvent,
     configuration = configuration
   )
+
   val requestHeader: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders(versionHeader)
 
   def versionHeader: (String, String) = ACCEPT -> s"application/vnd.hmrc.1.0+json"

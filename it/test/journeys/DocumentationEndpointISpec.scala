@@ -19,11 +19,9 @@ package journeys
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
 import org.scalacheck.Gen
-import org.scalatest.wordspec.AnyWordSpec
 import play.api.http.Status.{NOT_FOUND, OK}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{GET, contentAsString, defaultAwaitTimeout, route, status, writeableOf_AnyContentAsEmpty}
-import util.StubbingData.*
 import util.ISpecBase
 
 import java.io.File
@@ -40,7 +38,7 @@ class DocumentationEndpointISpec
   stubGetServerWithId(aResponse().withStatus(OK), validRead, auuid5)
 
   "API Documentation Endpoint" must {
-    "provide YAML documentation" when {
+    "provide YAML documentation" when
       Seq("1.0").foreach { version =>
         s"/api/conf/$version/application.yaml is defined" in {
           val request = FakeRequest(GET, s"/api/conf/$version/application.yaml")
@@ -51,16 +49,23 @@ class DocumentationEndpointISpec
           contentAsString(result).startsWith("openapi: 3.0.3") mustBe true
         }
 
-        val definitionFile = new File(s"./public/api/conf/$version/application.yaml")
+        val definitionFile             = new File(s"./public/api/conf/$version/application.yaml")
         val fileBuffer: BufferedSource = Source.fromFile(definitionFile)
 
-        val includes = Using(fileBuffer) {
-          file => file.getLines().filter(_.contains("!include")).map(line=>line.substring(line.indexOf("!include "))).toList.filterNot(_.matches(".*(errors|versioning).md")).toSet
+        val includes = Using(fileBuffer) { file =>
+          file
+            .getLines()
+            .filter(_.contains("!include"))
+            .map(line => line.substring(line.indexOf("!include ")))
+            .toList
+            .filterNot(_.matches(".*(errors|versioning).md"))
+            .toSet
         }.get
 
         includes.zipWithIndex.foreach { case (include, _) =>
           s"and serve file for $include" in {
             val file = include.substring(9)
+
             val request = FakeRequest(GET, s"/api/conf/$version/$file")
 
             val result = route(app, request).get
@@ -69,7 +74,6 @@ class DocumentationEndpointISpec
           }
         }
       }
-    }
 
     "should when calling /api/definition" must {
       "have correct definitions configured" in {
@@ -89,7 +93,7 @@ class DocumentationEndpointISpec
           val request = FakeRequest(GET, url)
 
           val documentationResult = route(app, request).get
-          val httpStatus = status(documentationResult)
+          val httpStatus          = status(documentationResult)
 
           httpStatus mustBe NOT_FOUND
         }
@@ -99,12 +103,12 @@ class DocumentationEndpointISpec
         val endpoints = for { endpoint <- Gen.alphaStr } yield endpoint
 
         forAll(endpoints) { (endpoint: String) =>
-          whenever (endpoint.nonEmpty && endpoint != "/") {
-            val url = s"/api/documentation/1.0/$endpoint"
+          whenever(endpoint.nonEmpty && endpoint != "/") {
+            val url     = s"/api/documentation/1.0/$endpoint"
             val request = FakeRequest(GET, url)
 
             val documentationResult = route(app, request).get
-            val httpStatus = status(documentationResult)
+            val httpStatus          = status(documentationResult)
 
             httpStatus mustBe NOT_FOUND
           }

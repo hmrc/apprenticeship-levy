@@ -16,7 +16,6 @@
 
 package journeys
 
-import org.scalatest.wordspec.AnyWordSpec
 import play.api.http.Status.OK
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{GET, defaultAwaitTimeout, route, status, writeableOf_AnyContentAsEmpty}
@@ -25,7 +24,7 @@ import util.ISpecBase
 class PrivateDefinitionEndpointISpec
   extends ISpecBase {
 
-  def stubbedConfigPath: String = sys.props.getOrElse("WIREMOCK_MAPPINGS", "./it/no-mappings")
+  override def stubbedConfigPath: String = sys.props.getOrElse("WIREMOCK_MAPPINGS", "./it/no-mappings")
 
   override lazy val additionalApplicationConfig: Map[String, Any] = Map(
     "microservice.private-mode" -> "true",
@@ -33,7 +32,7 @@ class PrivateDefinitionEndpointISpec
 
   "API Definition Endpoint (Public Mode)" when {
     "calling /api/definition" +
-    "\nand definition file exists and private-mode is set to true" must {
+      "\nand definition file exists and private-mode is set to true" must {
       "return OK" in {
         val request = FakeRequest(GET, "/api/definition")
 

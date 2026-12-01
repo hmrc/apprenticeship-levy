@@ -4,6 +4,7 @@ import java.io.File
 import org.scalatest.*
 import org.scalatest.concurrent.{Eventually, IntegrationPatience}
 import org.scalatest.matchers.must.Matchers.*
+import play.api.http.Status.OK
 import play.api.libs.json.Json
 import scalaj.http.Http
 
@@ -33,7 +34,7 @@ class LevyDeclarationsSpec extends FunctionalSpec with Eventually with Integrati
               .asString
           }
 
-          result.code mustBe 200
+          result.code mustBe OK
           result.contentType mustBe Some("application/json")
           Json.parse(result.body) mustBe (expectedJson \ "response").get
         }

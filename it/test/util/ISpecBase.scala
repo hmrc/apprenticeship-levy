@@ -25,11 +25,22 @@ import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
-import util.StubbingData.wireMockConfiguration
 
-trait ISpecBase extends AnyWordSpec with Matchers with MockitoSugar with OptionValues with ScalaFutures with IntegrationPatience with GuiceOneAppPerSuite with WireMockHelper with ScalaCheckPropertyChecks {
+trait ISpecBase
+  extends AnyWordSpec
+  with Matchers
+  with MockitoSugar
+  with OptionValues
+  with ScalaFutures
+  with IntegrationPatience
+  with GuiceOneAppPerSuite
+  with WireMockHelper
+  with ScalaCheckPropertyChecks
+  with StubbingData {
   lazy val additionalApplicationConfig: Map[String, Any] = Map()
 
+  def wireMockConfig(port: Int): Map[String, Any] = wireMockConfiguration(port) 
+  
   override def fakeApplication(): Application = {
     val conf = wireMockConfiguration(server.port())
 
