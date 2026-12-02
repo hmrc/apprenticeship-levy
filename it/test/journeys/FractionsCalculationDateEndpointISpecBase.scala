@@ -32,7 +32,7 @@ import play.api.test.Helpers.{
 }
 import util.ISpecBase
 
-class FractionsCalculationDateEndpointISpec
+abstract class FractionsCalculationDateEndpointISpecBase
   extends ISpecBase {
 
   "Fractions Calculation Date Endpoint" when {

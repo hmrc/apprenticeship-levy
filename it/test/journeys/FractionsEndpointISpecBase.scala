@@ -38,7 +38,7 @@ import views.html.helper
 
 import java.time.LocalDate
 
-class FractionsEndpointISpec
+abstract class FractionsEndpointISpecBase
   extends ISpecBase {
 
   stubGetServerWithId(aResponse().withStatus(OK), validReadURL1, auuid1)
