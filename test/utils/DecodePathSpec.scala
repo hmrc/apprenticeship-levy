@@ -16,10 +16,7 @@
 
 package utils
 
-import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpec
-
-class DecodePathSpec extends AnyWordSpec with Matchers {
+class DecodePathSpec extends SpecBase {
 
   "DecodePath" must {
     "decode a double encoded path" in {

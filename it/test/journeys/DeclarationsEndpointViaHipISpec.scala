@@ -16,8 +16,6 @@
 
 package journeys
 
-import util.StubbingData.wireMockConfigurationHip
-
 class DeclarationsEndpointViaHipISpec extends DeclarationsEndpointISpecBase {
   override def wireMockConfig(port: Int): Map[String, Any] = wireMockConfigurationHip(port)
 }

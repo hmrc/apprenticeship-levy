@@ -16,14 +16,13 @@
 
 package models.des
 
-import play.api.libs.json._
-import utils.AppLevyUnitSpec
+import play.api.libs.json.*
+import utils.SpecBase
 import utils.DateFormats.localDateFormat
 
 import java.time.LocalDate
 
-class PackageSpec extends AppLevyUnitSpec {
-
+class PackageSpec extends SpecBase {
   "Data Des Package" must {
     "With Joda Local Date" must {
       "provide json read" in {

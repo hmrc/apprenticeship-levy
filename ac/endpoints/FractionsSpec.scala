@@ -1,9 +1,10 @@
 package endpoints
 
 import java.io.File
-import org.scalatest.matchers.must.Matchers._
-import org.scalatest._
+import org.scalatest.matchers.must.Matcher.*
+import org.scalatest.*
 import org.scalatest.concurrent.{Eventually, IntegrationPatience}
+import play.api.http.Status.OK
 import play.api.libs.json.Json
 import scalaj.http.Http
 
@@ -18,13 +19,13 @@ class FractionsSpec extends FunctionalSpec with Eventually with IntegrationPatie
         val expected = fileToStr(s"${baseDir}/fraction-calculation-date.json")
         val expectedJson = Json.parse(expected)
 
-         val result = eventually {
+        val result = eventually {
           Http(s"$url$context/fraction-calculation-date")
             .headers(standardHeaders())
             .asString
         }
 
-         result.code mustBe 200
+        result.code mustBe OK
         result.contentType mustBe Some("application/json")
         Json.parse(result.body) mustBe expectedJson
       }
@@ -42,14 +43,13 @@ class FractionsSpec extends FunctionalSpec with Eventually with IntegrationPatie
         val expectedJson = Json.parse(expected)
         val params = (expectedJson \ "params").as[String]
         it (s"should when calling ${url}$context/epaye/$empref/fractions$params return fraction details (env: ${environment}, file: ${name})") {
-
-             val result = eventually {
+          val result = eventually {
             Http(s"$url$context/epaye/$empref/fractions$params")
               .headers(standardHeaders())
               .asString
           }
 
-          result.code mustBe 200
+          result.code mustBe OK
           result.contentType mustBe Some("application/json")
           Json.parse(result.body) mustBe (expectedJson \ "response").get
         }

@@ -16,11 +16,7 @@
 
 package utils
 
-import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpec
-
-class DataTransformerSpec extends AnyWordSpec with Matchers {
-
+class DataTransformerSpec extends SpecBase {
   val sut = new DataTransformer()
 
   "transform" must {

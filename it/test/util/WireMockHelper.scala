@@ -22,12 +22,11 @@ import com.github.tomakehurst.wiremock.client.WireMock.{get, post, urlEqualTo}
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import org.scalatest.{BeforeAndAfterAll, BeforeAndAfterEach, Suite}
-import util.StubbingData.{auuid6, stubbedConfigPath}
 import uk.gov.hmrc.http.test.PortFinder
 
 import java.util.UUID
 
-trait WireMockHelper extends BeforeAndAfterAll with BeforeAndAfterEach {
+trait WireMockHelper extends BeforeAndAfterAll with BeforeAndAfterEach with StubbingData {
   this: Suite =>
 
   protected val server: WireMockServer = new WireMockServer(

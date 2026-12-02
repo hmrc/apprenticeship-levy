@@ -16,27 +16,26 @@
 
 package controllers
 
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.when
+import org.scalatestplus.play.guice.GuiceOneAppPerSuite
+import play.api.mvc.{AnyContent, BodyParser, ControllerComponents}
+import play.api.test.Helpers.*
+import play.api.test.{FakeRequest, Injecting}
 import config.AppContext
 import connectors.IntegrationPlatformConnector
 import controllers.auth.{AuthAction, FakePrivilegedAuthAction}
 import models.api.*
 import models.des.Fractions
-import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.when
-import org.scalatest.concurrent.ScalaFutures
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import play.api.mvc.{AnyContent, BodyParser, ControllerComponents}
-import play.api.test.Helpers.*
-import play.api.test.{FakeRequest, Injecting}
+import utils.SpecBase
 import uk.gov.hmrc.http.UpstreamErrorResponse
 import uk.gov.hmrc.http.client.{HttpClientV2, RequestBuilder}
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
-import utils.AppLevyUnitSpec
 
 import java.time.LocalDate
 import scala.concurrent.{ExecutionContext, Future}
 
-class FractionsControllerSpec extends AppLevyUnitSpec with ScalaFutures with GuiceOneAppPerSuite with Injecting {
+class FractionsControllerSpec extends SpecBase with GuiceOneAppPerSuite with Injecting {
 
   val stubComponents: ControllerComponents = stubControllerComponents()
   val mockHttp: HttpClientV2               = mock[HttpClientV2]
@@ -86,7 +85,7 @@ class FractionsControllerSpec extends AppLevyUnitSpec with ScalaFutures with Gui
         )
       )
 
-      response.header.status mustBe OK
+      status(response) mustBe OK
     }
 
     "return a Not Acceptable response if the Accept header is not correctly set" in {

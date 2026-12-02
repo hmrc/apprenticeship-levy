@@ -19,19 +19,7 @@ package controllers
 import java.io.IOException
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
-import org.scalatest.OptionValues
-import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpecLike
-import play.api.http.Status.{
-  BAD_REQUEST,
-  FORBIDDEN,
-  INTERNAL_SERVER_ERROR,
-  NOT_FOUND,
-  REQUEST_TIMEOUT,
-  SERVICE_UNAVAILABLE,
-  TOO_MANY_REQUESTS,
-  UNAUTHORIZED
-}
+import play.api.http.Status.{BAD_REQUEST, FORBIDDEN, INTERNAL_SERVER_ERROR, NOT_FOUND, REQUEST_TIMEOUT, SERVICE_UNAVAILABLE, TOO_MANY_REQUESTS, UNAUTHORIZED}
 import play.api.libs.json.Json
 import play.api.mvc.{AnyContent, BodyParser, ControllerComponents, Result}
 import play.api.test.FakeRequest
@@ -40,24 +28,18 @@ import config.AppContext
 import connectors.IntegrationPlatformConnector
 import controllers.auth.{AuthAction, FakePrivilegedAuthAction}
 import models.des.FractionCalculationDate
-import utils.MockAppContext.mock
 import uk.gov.hmrc.http.client.{HttpClientV2, RequestBuilder}
-import uk.gov.hmrc.http.{
-  BadRequestException,
-  GatewayTimeoutException,
-  JsValidationException,
-  NotFoundException,
-  UpstreamErrorResponse
-}
+import uk.gov.hmrc.http.{BadRequestException, GatewayTimeoutException, JsValidationException, NotFoundException, UpstreamErrorResponse}
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
+import utils.SpecBase
 
 import scala.concurrent.{ExecutionContext, Future}
 
-class IntegrationPlatformControllerSpec extends AnyWordSpecLike with Matchers with OptionValues {
+class IntegrationPlatformControllerSpec extends SpecBase {
   val stubComponents: ControllerComponents = stubControllerComponents()
   val mockAppContext: AppContext           = mock[AppContext]
-  val mockHttp                             = mock[HttpClientV2]
-  val mockRequestBuilder                   = mock[RequestBuilder]
+  val mockHttp: HttpClientV2 = mock[HttpClientV2]
+  val mockRequestBuilder: RequestBuilder = mock[RequestBuilder]
 
   val controller: FractionsCalculationDateController = new FractionsCalculationDateController
     with IntegrationPlatformController {

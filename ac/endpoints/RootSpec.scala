@@ -1,8 +1,9 @@
 package endpoints
 
-import org.scalatest._
+import org.scalatest.*
 import org.scalatest.concurrent.{Eventually, IntegrationPatience}
-import org.scalatest.matchers.must.Matchers._
+import org.scalatest.matchers.must.Matchers.*
+import play.api.http.Status.OK
 import play.api.libs.json.Json
 import scalaj.http.Http
 
@@ -19,7 +20,7 @@ class RootSpec extends FunctionalSpec with Eventually with IntegrationPatience {
         val expected = fileToStr(s"${folder}/root.json")
         val expectedJson = Json.parse(expected)
 
-         info(standardHeaders().mkString(" "))
+        info(standardHeaders().mkString(" "))
 
         val result = eventually {
           Http(s"$url$context/")
@@ -27,7 +28,7 @@ class RootSpec extends FunctionalSpec with Eventually with IntegrationPatience {
             .asString
         }
 
-         result.code mustBe 200
+        result.code mustBe OK
         result.contentType mustBe Some("application/json")
         Json.parse(result.body) mustBe expectedJson
       }

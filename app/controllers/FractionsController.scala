@@ -86,5 +86,4 @@ trait FractionsCalculationDateController {
       // scalastyle:on
       integrationPlatformConnector.fractionCalculationDate.map(date => Ok(Json.toJson(date))).recover(desErrorHandler)
     }
-
 }

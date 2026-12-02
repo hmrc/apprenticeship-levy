@@ -21,26 +21,22 @@ import com.github.tomakehurst.wiremock.client.WireMock.*
 import connectors.LiveIntegrationPlatformConnector
 import models.des.*
 import org.mockito.Mockito.reset as mockReset
-import org.scalatest.concurrent.ScalaFutures
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Format.GenericFormat
 import play.api.libs.json.Json
+import play.api.test.Helpers.*
 import uk.gov.hmrc.http.{BadRequestException, HeaderCarrier, NotFoundException, UpstreamErrorResponse}
-import util.WireMockHelper
+import util.ISpecBase
 import utils.*
 import views.html.helper
+
 import java.time.{LocalDate, LocalDateTime}
 import scala.concurrent.ExecutionContext.Implicits.global
 
 class IntegrationPlatformConnectorISpec
-    extends AppLevyUnitSpec
-    with GuiceOneAppPerSuite
-    with ScalaFutures
-    with WireMockHelper {
-
+    extends ISpecBase {
   val baseUrl                          = "/sandbox/data"
   val mockAuditor: Auditor             = mock[Auditor]
   val mockHeaderCarrier: HeaderCarrier = HeaderCarrier(

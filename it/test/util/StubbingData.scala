@@ -23,7 +23,7 @@ import java.util.UUID.randomUUID
 import scala.io.{BufferedSource, Source}
 import scala.util.Using
 
-object StubbingData {
+trait StubbingData {
 
   def stubbedConfigPath: String = sys.props.getOrElse("WIREMOCK_MAPPINGS", "./it/test/resources")
   def resourcePath: String      = sys.props.getOrElse("RESOURCE_PATH", "./it/test/resources")
@@ -37,12 +37,12 @@ object StubbingData {
     Using(fileBuffer)(file => file.getLines().mkString("\n")).get
   }
 
-  lazy val auuid1: UUID = randomUUID()
-  lazy val auuid2: UUID = randomUUID()
-  lazy val auuid3: UUID = randomUUID()
-  lazy val auuid4: UUID = randomUUID()
-  lazy val auuid5: UUID = randomUUID()
-  lazy val auuid6: UUID = randomUUID()
+  val auuid1: UUID = randomUUID()
+  val auuid2: UUID = randomUUID()
+  val auuid3: UUID = randomUUID()
+  val auuid4: UUID = randomUUID()
+  val auuid5: UUID = randomUUID()
+  val auuid6: UUID = randomUUID()
 
   val validReadURL1 = "/authorise/read/epaye/AB12345?privilegedAccess=read:apprenticeship-levy"
   val validReadURL2 = "/authorise/read/epaye/123%2FAB12345?privilegedAccess=read:apprenticeship-levy"

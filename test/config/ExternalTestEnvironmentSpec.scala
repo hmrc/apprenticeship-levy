@@ -18,11 +18,10 @@ package config
 
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.test.FakeRequest
-import play.api.test.Helpers._
-import utils.AppLevyUnitSpec
+import play.api.test.Helpers.*
+import utils.SpecBase
 
-class ExternalTestEnvironmentSpec extends AppLevyUnitSpec with GuiceOneAppPerSuite {
-
+class ExternalTestEnvironmentSpec extends SpecBase with GuiceOneAppPerSuite {
   "When in External Test Mode API" must {
     val mockExternalTestRoutes    = app.injector.instanceOf[externaltest.Routes]
     val mocknonexternalTestRoutes = app.injector.instanceOf[nonexternaltest.Routes]
@@ -51,5 +50,4 @@ class ExternalTestEnvironmentSpec extends AppLevyUnitSpec with GuiceOneAppPerSui
       result.get === controllers.sandbox.routes.SandboxFractionsController.fractions
     }
   }
-
 }

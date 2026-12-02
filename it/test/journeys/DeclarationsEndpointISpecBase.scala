@@ -20,13 +20,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
 import models.api.{LevyDeclaration, PayrollPeriod}
 import org.scalacheck.Gen
-import org.scalatest.matchers.must.Matchers.*
-import org.scalatest.wordspec.AnyWordSpec
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import play.api.Application
 import play.api.http.Status.*
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{
@@ -39,17 +33,13 @@ import play.api.test.Helpers.{
   status,
   writeableOf_AnyContentAsEmpty
 }
-import util.StubbingData.*
-import util.WireMockHelper
+import util.ISpecBase
 import views.html.helper
 
 import java.time.{LocalDate, LocalDateTime}
 
 abstract class DeclarationsEndpointISpecBase
-    extends AnyWordSpec
-    with GuiceOneAppPerSuite
-    with WireMockHelper
-    with ScalaCheckPropertyChecks {
+  extends ISpecBase {
 
   val sixteenToSeventeen = "16-17"
 
@@ -59,17 +49,10 @@ abstract class DeclarationsEndpointISpecBase
   stubGetServerWithId(aResponse().withStatus(OK), invalidReadURL1, auuid4)
   stubGetServerWithId(aResponse().withStatus(OK), validRead, auuid5)
 
-  def wireMockConfig(port: Int): Map[String, Any]
-
-  override def fakeApplication(): Application =
-    GuiceApplicationBuilder()
-      .configure(wireMockConfig(server.port()))
-      .build()
-
   "Declarations Endpoint" when {
     val contexts = Seq("/sandbox", "")
     contexts.foreach { context =>
-      s"calling $context/epaye/<empref>/declarations with valid paramters" must {
+      s"calling $context/epaye/<empref>/declarations with valid parameters" must {
         "return levy declarations" in {
           val request =
             FakeRequest(GET, s"$context/epaye/123%2FAB12341/declarations")
@@ -301,7 +284,7 @@ abstract class DeclarationsEndpointISpecBase
       s"calling $context/epaye/<empref>/declarations with invalid paramters" must {
         Seq("fromDate", "toDate").foreach { param =>
           s"return 400 when $param param is invalid" in {
-            val dates = for { str <- Gen.listOf(Gen.alphaNumChar) } yield str.mkString
+            val dates = for {str <- Gen.listOf(Gen.alphaNumChar)} yield str.mkString
 
             forAll(dates) { (date: String) =>
               whenever(date.nonEmpty) {
@@ -313,10 +296,10 @@ abstract class DeclarationsEndpointISpecBase
                 }
                 val request = FakeRequest(GET, requestUrl).withHeaders(standardDesHeaders() *)
 
-                val result     = route(app, request).get
-                val httpStatus = status(result)
+                val result = route(app, request).get
 
-                httpStatus mustBe BAD_REQUEST
+                status(result) mustBe BAD_REQUEST
+
                 contentType(result) mustBe Some("application/json")
                 contentAsString(result) must include(
                   """ date parameter is in the wrong format. Should be '^(\\d{4})-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$' where date format is yyyy-MM-dd and year is 2000 or later."""
@@ -327,7 +310,7 @@ abstract class DeclarationsEndpointISpecBase
         }
 
         "return 400 when empref is unknown" in {
-          val emprefs = for { empref <- genEmpref } yield empref
+          val emprefs = for {empref <- genEmpref} yield empref
 
           forAll(emprefs) { (empref: String) =>
             whenever(empref.nonEmpty) {
@@ -335,10 +318,9 @@ abstract class DeclarationsEndpointISpecBase
                 FakeRequest(GET, s"$context/epaye/${helper.urlEncode(empref)}/declarations")
                   .withHeaders(standardDesHeaders() *)
 
-              val result     = route(app, request).get
-              val httpStatus = status(result)
+              val result = route(app, request).get
 
-              httpStatus mustBe BAD_REQUEST
+              status(result) mustBe BAD_REQUEST
               contentType(result) mustBe Some("application/json")
               contentAsString(result) must include(
                 """is in the wrong format. Should be ^\\d{3}/[0-9A-Z]{1,10}$ and url encoded.""""
@@ -400,10 +382,9 @@ abstract class DeclarationsEndpointISpecBase
             FakeRequest(GET, s"$context/epaye/123%2FAB12345/declarations?fromDate=2015-06-03&toDate=2015-03-30")
               .withHeaders(standardDesHeaders() *)
 
-          val result     = route(app, request).get
-          val httpStatus = status(result)
-
-          httpStatus mustBe BAD_REQUEST
+          val result = route(app, request).get
+         
+          status(result) mustBe BAD_REQUEST
           contentType(result) mustBe Some("application/json")
           contentAsJson(result) mustBe Json.parse("""{"code":"BAD_REQUEST","message":"From date was after to date"}""")
         }
@@ -411,7 +392,6 @@ abstract class DeclarationsEndpointISpecBase
 
       s"calling $context/epaye/<empref>/declarations when backend systems failing" +
         "\nbut not as per specification dated 07/11/2016" must {
-
           "return http status 404 when empty json returned" in {
             val request =
               FakeRequest(GET, s"$context/epaye/999%2FAB999999/declarations")
@@ -500,12 +480,11 @@ abstract class DeclarationsEndpointISpecBase
         }
 
         "should return http status 408 when timed out" in {
-          val request =
-            FakeRequest(GET, s"$context/epaye/777%2FAB12345/declarations").withHeaders(standardDesHeaders() *)
+          val request = FakeRequest(GET, s"$context/epaye/777%2FAB12345/declarations").withHeaders(standardDesHeaders()*)
 
           val result = route(app, request).get
 
-          status(result) mustBe 408
+          status(result) mustBe REQUEST_TIMEOUT
           contentType(result) mustBe Some("application/json")
           contentAsString(result) must include(
             """{"code":"DES_ERROR_GATEWAY_TIMEOUT","message":"DES not responding error"""

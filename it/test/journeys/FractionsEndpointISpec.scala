@@ -20,13 +20,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
 import models.des.{Fraction, FractionCalculation}
 import org.scalacheck.Gen
-import org.scalatest.matchers.must.Matchers.*
-import org.scalatest.wordspec.AnyWordSpec
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import play.api.Application
-import play.api.http.Status.{BAD_REQUEST, OK, SERVICE_UNAVAILABLE}
-import play.api.inject.guice.GuiceApplicationBuilder
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{
@@ -39,28 +33,19 @@ import play.api.test.Helpers.{
   status,
   writeableOf_AnyContentAsEmpty
 }
-import util.StubbingData.*
-import util.WireMockHelper
+import util.ISpecBase
 import views.html.helper
 
 import java.time.LocalDate
 
 class FractionsEndpointISpec
-    extends AnyWordSpec
-    with GuiceOneAppPerSuite
-    with WireMockHelper
-    with ScalaCheckPropertyChecks {
+  extends ISpecBase {
 
   stubGetServerWithId(aResponse().withStatus(OK), validReadURL1, auuid1)
   stubGetServerWithId(aResponse().withStatus(OK), validReadURL2, auuid2)
   stubGetServerWithId(aResponse().withFault(Fault.MALFORMED_RESPONSE_CHUNK), faultURL1, auuid3)
   stubGetServerWithId(aResponse().withStatus(OK), invalidReadURL1, auuid4)
   stubGetServerWithId(aResponse().withStatus(OK), validRead, auuid5)
-
-  override def fakeApplication(): Application =
-    GuiceApplicationBuilder()
-      .configure(wireMockConfiguration(server.port()))
-      .build()
 
   private val lastYear = LocalDate.now().getYear - 1
 
@@ -69,8 +54,7 @@ class FractionsEndpointISpec
       s"calling $context/epaye/<empref>/fractions" when {
         "with no parameters" must {
           "return fractions" in {
-            val request =
-              FakeRequest(GET, s"$context/epaye/123%2FAB12345/fractions").withHeaders(standardDesHeaders() *)
+            val request = FakeRequest(GET, s"$context/epaye/123%2FAB12345/fractions").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -86,8 +70,7 @@ class FractionsEndpointISpec
           }
 
           "return fractions with correct empref values" in {
-            val request =
-              FakeRequest(GET, s"$context/epaye/864%2FTZ00000/fractions").withHeaders(standardDesHeaders() *)
+            val request = FakeRequest(GET, s"$context/epaye/864%2FTZ00000/fractions").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -133,9 +116,8 @@ class FractionsEndpointISpec
           }
 
           "?fromDate=2017-08-01&toDate=2017-09-01: return fractions" in {
-            val request =
-              FakeRequest(GET, s"$context/epaye/123%2FAB12345/fractions?fromDate=2017-08-01&toDate=2017-09-01")
-                .withHeaders(standardDesHeaders() *)
+            val request = FakeRequest(GET, s"$context/epaye/123%2FAB12345/fractions?fromDate=2017-08-01&toDate=2017-09-01")
+              .withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -154,7 +136,7 @@ class FractionsEndpointISpec
         "with invalid paramters" must {
           Seq("fromDate", "toDate").foreach { param =>
             s"return 400 when $param param is invalid" in {
-              val dates = for { str <- Gen.listOf(Gen.alphaNumChar) } yield str.mkString
+              val dates = for {str <- Gen.listOf(Gen.alphaNumChar)} yield str.mkString
 
               forAll(dates) { (date: String) =>
                 whenever(date.nonEmpty) {
@@ -166,10 +148,9 @@ class FractionsEndpointISpec
                   }
                   val request = FakeRequest(GET, requestUrl).withHeaders(standardDesHeaders() *)
 
-                  val result     = route(app, request).get
-                  val httpStatus = status(result)
+                  val result = route(app, request).get
 
-                  httpStatus mustBe 400
+                  status(result) mustBe BAD_REQUEST
                   contentType(result) mustBe Some("application/json")
                   contentAsString(result) must include(
                     """date parameter is in the wrong format. Should be '^(\\d{4})-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$' where date format is yyyy-MM-dd and year is 2000 or later."""
@@ -198,7 +179,7 @@ class FractionsEndpointISpec
 
             val result = route(app, request).get
 
-            status(result) mustBe 401
+            status(result) mustBe UNAUTHORIZED
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_UNAUTHORIZED","message":"DES unauthorised error"}"""
@@ -211,7 +192,7 @@ class FractionsEndpointISpec
 
             val result = route(app, request).get
 
-            status(result) mustBe 403
+            status(result) mustBe FORBIDDEN
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_FORBIDDEN","message":"DES forbidden error"}"""
@@ -224,7 +205,7 @@ class FractionsEndpointISpec
 
             val result = route(app, request).get
 
-            status(result) mustBe 404
+            status(result) mustBe NOT_FOUND
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_NOT_FOUND","message":"DES endpoint or EmpRef not found"}"""
@@ -232,14 +213,11 @@ class FractionsEndpointISpec
           }
 
           "return 400 when to date is before from date" in {
-            val request =
-              FakeRequest(GET, s"$context/epaye/123%2FAB12345/fractions?fromDate=2015-06-03&toDate=2015-03-30")
-                .withHeaders(standardDesHeaders() *)
+            val request = FakeRequest(GET, s"$context/epaye/123%2FAB12345/fractions?fromDate=2015-06-03&toDate=2015-03-30").withHeaders(standardDesHeaders()*)
 
-            val result     = route(app, request).get
-            val httpStatus = status(result)
-
-            httpStatus mustBe 400
+            val result = route(app, request).get
+            
+            status(result) mustBe BAD_REQUEST
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"BAD_REQUEST","message":"From date was after to date"}"""
@@ -265,7 +243,7 @@ class FractionsEndpointISpec
 
             val result = route(app, request).get
 
-            status(result) mustBe 408
+            status(result) mustBe REQUEST_TIMEOUT
             contentType(result) mustBe Some("application/json")
             contentAsString(result) must include("DES not responding error")
           }
@@ -296,7 +274,8 @@ class FractionsEndpointISpec
 
           "return http status 503 when DES HTTP 503" in {
             val request = FakeRequest(GET, s"$context/epaye/503%2FAB12345/fractions")
-              .withHeaders(standardDesHeaders() *)
+              .withHeaders(standardDesHeaders()*)
+
             val result = route(app, request).get
 
             status(result) mustBe SERVICE_UNAVAILABLE

@@ -33,11 +33,10 @@
 package models.des
 
 import play.api.libs.json.Json
-import utils.AppLevyUnitSpec
-import models.des.DesignatoryDetailsData._
+import utils.SpecBase
+import models.des.DesignatoryDetailsData.*
 
-class DesignatoryDetailsSpec extends AppLevyUnitSpec {
-
+class DesignatoryDetailsSpec extends SpecBase {
   "Designatory Details" must {
     "Parse HodName json correctly" in {
       val json = Json.parse("""{"nameLine1":"nameLine1","nameLine2":"nameLine2"}""")

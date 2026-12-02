@@ -16,28 +16,28 @@
 
 package controllers
 
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.{reset, times, verify, when}
+import org.mockito.*
+import org.scalatest.BeforeAndAfterEach
+import play.api.mvc.{AnyContent, BodyParser, ControllerComponents}
+import play.api.test.FakeRequest
+import play.api.test.Helpers.*
 import config.AppContext
 import connectors.*
 import controllers.auth.{AuthAction, FakePrivilegedAuthAction}
 import models.api.*
 import models.des.*
-import org.mockito.*
-import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{reset, times, verify, when}
-import org.scalatest.BeforeAndAfterEach
-import play.api.mvc.{AnyContent, BodyParser, ControllerComponents}
-import play.api.test.FakeRequest
-import play.api.test.Helpers.stubControllerComponents
+import utils.SpecBase
 import uk.gov.hmrc.http.client.{HttpClientV2, RequestBuilder}
 import uk.gov.hmrc.http.{Authorization, HeaderCarrier}
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
-import utils.AppLevyUnitSpec
 
 import java.net.URL
 import java.time.LocalDate
 import scala.concurrent.{ExecutionContext, Future}
 
-class FractionCalculationControllerSpec extends AppLevyUnitSpec with BeforeAndAfterEach {
+class FractionCalculationControllerSpec extends SpecBase with BeforeAndAfterEach {
 
   val stubComponents: ControllerComponents = stubControllerComponents()
   val mockAppContext: AppContext           = mock[AppContext]
@@ -108,7 +108,8 @@ class FractionCalculationControllerSpec extends AppLevyUnitSpec with BeforeAndAf
       verify(mockHttp).get(urlCaptor.capture())(using headerCarrierCaptor.capture())
       verify(mockRequestBuilder).execute[Fractions](using any(), any())
 
-      val actualHeaderCarrier   = headerCarrierCaptor.getValue
+      val actualHeaderCarrier = headerCarrierCaptor.getValue
+
       val expectedHeaderCarrier = HeaderCarrier(Some(Authorization("Bearer ABC")))
       actualHeaderCarrier.authorization mustBe expectedHeaderCarrier.authorization
       actualHeaderCarrier.extraHeaders mustBe Seq(
@@ -143,7 +144,8 @@ class FractionCalculationControllerSpec extends AppLevyUnitSpec with BeforeAndAf
       verify(mockHttp).get(urlCaptor.capture())(using headerCarrierCaptor.capture())
       verify(mockRequestBuilder, times(2)).execute[Fractions](using any(), any())
 
-      val actualHeaderCarrier   = headerCarrierCaptor.getValue
+      val actualHeaderCarrier = headerCarrierCaptor.getValue
+
       val expectedHeaderCarrier = HeaderCarrier(Some(Authorization("Bearer ABC")))
       actualHeaderCarrier.authorization mustBe expectedHeaderCarrier.authorization
       actualHeaderCarrier.extraHeaders mustBe Seq(

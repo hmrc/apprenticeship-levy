@@ -16,8 +16,6 @@
 
 package journeys
 
-import util.StubbingData.wireMockConfiguration
-
 class DeclarationsEndpointViaDesISpec extends DeclarationsEndpointISpecBase {
   override def wireMockConfig(port: Int): Map[String, Any] = wireMockConfiguration(port)
 }

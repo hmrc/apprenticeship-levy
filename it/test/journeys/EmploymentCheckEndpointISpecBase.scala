@@ -19,38 +19,21 @@ package journeys
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
 import org.scalacheck.Gen
-import org.scalatest.matchers.must.Matchers.*
-import org.scalatest.wordspec.AnyWordSpec
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import play.api.Application
-import play.api.http.Status.{BAD_REQUEST, OK, REQUEST_TIMEOUT, SERVICE_UNAVAILABLE}
-import play.api.inject.guice.GuiceApplicationBuilder
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{GET, contentAsJson, contentAsString, contentType, defaultAwaitTimeout, route, status, writeableOf_AnyContentAsEmpty}
-import util.StubbingData.*
-import util.WireMockHelper
+import util.ISpecBase
 import views.html.helper
 
 abstract class EmploymentCheckEndpointISpecBase
-    extends AnyWordSpec
-    with GuiceOneAppPerSuite
-    with WireMockHelper
-    with ScalaCheckPropertyChecks {
+  extends ISpecBase {
 
   stubGetServerWithId(aResponse().withStatus(OK), validReadURL1, auuid1)
   stubGetServerWithId(aResponse().withStatus(OK), validReadURL2, auuid2)
   stubGetServerWithId(aResponse().withFault(Fault.MALFORMED_RESPONSE_CHUNK), faultURL1, auuid3)
   stubGetServerWithId(aResponse().withStatus(OK), invalidReadURL1, auuid4)
   stubGetServerWithId(aResponse().withStatus(OK), validRead, auuid5)
-
-  def wireMockConfig(port: Int): Map[String, Any]
-
-  override def fakeApplication(): Application =
-    GuiceApplicationBuilder()
-      .configure(wireMockConfig(server.port()))
-      .build()
 
   "Employment Check Endpoint" when {
     Seq("/sandbox", "").foreach { context =>
@@ -113,10 +96,9 @@ abstract class EmploymentCheckEndpointISpecBase
                   )
                     .withHeaders(standardDesHeaders()*)
 
-                val result     = route(app, request).get
-                val httpStatus = status(result)
-
-                httpStatus mustBe BAD_REQUEST
+                val result = route(app, request).get
+                
+                status(result) mustBe BAD_REQUEST
                 contentType(result) mustBe Some("application/json")
                 contentAsString(result) must include(
                   """is in the wrong format. Should be ^\\d{3}/[0-9A-Z]{1,10}$ and url encoded.""""
@@ -181,10 +163,9 @@ abstract class EmploymentCheckEndpointISpecBase
                 )
                   .withHeaders(standardDesHeaders()*)
 
-              val result     = route(app, request).get
-              val httpStatus = status(result)
+              val result = route(app, request).get
 
-              httpStatus mustBe BAD_REQUEST
+              status(result) mustBe BAD_REQUEST
               contentType(result) mustBe Some("application/json")
               contentAsString(result) must include("""is in the wrong format. Should have a prefix (one of """)
             }
@@ -192,7 +173,7 @@ abstract class EmploymentCheckEndpointISpecBase
 
           Seq("fromDate", "toDate").foreach { param =>
             s"return 400 when $param param is invalid" in {
-              val dates = for { str <- Gen.listOf(Gen.alphaNumChar) } yield str.mkString
+              val dates = for {str <- Gen.listOf(Gen.alphaNumChar)} yield str.mkString
 
               forAll(dates) { (date: String) =>
                 whenever(date.nonEmpty) {
@@ -204,10 +185,9 @@ abstract class EmploymentCheckEndpointISpecBase
                   }
                   val request    = FakeRequest(GET, requestUrl).withHeaders(standardDesHeaders()*)
 
-                  val result     = route(app, request).get
-                  val httpStatus = status(result)
+                  val result = route(app, request).get
 
-                  httpStatus mustBe BAD_REQUEST
+                  status(result) mustBe BAD_REQUEST
                   contentType(result) mustBe Some("application/json")
                   contentAsString(result) must include(
                     """date parameter is in the wrong format. Should be '^(\\d{4})-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$' where date format is yyyy-MM-dd and year is 2000 or later."""
@@ -222,10 +202,9 @@ abstract class EmploymentCheckEndpointISpecBase
               FakeRequest(GET, s"$context/epaye/400%2FAB12345/employed/RA123456C?fromDate=2015-06-03&toDate=2015-03-30")
                 .withHeaders(standardDesHeaders()*)
 
-            val result     = route(app, request).get
-            val httpStatus = status(result)
+            val result = route(app, request).get
 
-            httpStatus mustBe BAD_REQUEST
+            status(result) mustBe BAD_REQUEST
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"BAD_REQUEST","message":"From date was after to date"}"""
@@ -239,8 +218,7 @@ abstract class EmploymentCheckEndpointISpecBase
 
             val result = route(app, request).get
 
-            val httpStatus = status(result)
-            httpStatus mustBe BAD_REQUEST
+            status(result) mustBe BAD_REQUEST
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_BAD_REQUEST","message":"Bad request error"}"""
@@ -254,8 +232,7 @@ abstract class EmploymentCheckEndpointISpecBase
 
             val result = route(app, request).get
 
-            val httpStatus = status(result)
-            httpStatus mustBe 401
+            status(result) mustBe UNAUTHORIZED
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_UNAUTHORIZED","message":"DES unauthorised error"}"""
@@ -269,7 +246,7 @@ abstract class EmploymentCheckEndpointISpecBase
 
             val result = route(app, request).get
 
-            status(result) mustBe 403
+            status(result) mustBe FORBIDDEN
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_FORBIDDEN","message":"DES forbidden error"}"""

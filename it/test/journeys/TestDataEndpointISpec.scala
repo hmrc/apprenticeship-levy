@@ -16,31 +16,13 @@
 
 package journeys
 
-import org.scalatest.matchers.must.Matchers.*
-import org.scalatest.wordspec.AnyWordSpec
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import play.api.Application
-import play.api.http.Status.{NOT_FOUND, OK}
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{GET, contentAsString, defaultAwaitTimeout, route, status, writeableOf_AnyContentAsEmpty}
-import util.StubbingData.*
-import util.WireMockHelper
+import play.api.http.Status.{NOT_FOUND, OK}
+import util.ISpecBase
 
 class TestDataEndpointISpec
-    extends AnyWordSpec
-    with GuiceOneAppPerSuite
-    with WireMockHelper
-    with ScalaCheckPropertyChecks {
-
-  override def fakeApplication(): Application = {
-    val conf = wireMockConfiguration(server.port())
-    GuiceApplicationBuilder()
-      .configure(conf)
-      .build()
-  }
-
+  extends ISpecBase {
   "Sandbox Test Data Endpoint" when {
     "authorise/read" must {
       "return Ok" in {
@@ -85,6 +67,7 @@ class TestDataEndpointISpec
       "return support OVERRIDE_EMPREF" must {
         "return json file where it exists" in {
           val headers = standardDesHeaders() :+ "OVERRIDE_EMPREF" -> "840/MODES17"
+
           val request = FakeRequest(GET, "/sandbox/data/paye/employer/000/ABC/designatory-details")
             .withHeaders(headers *)
 
@@ -96,6 +79,7 @@ class TestDataEndpointISpec
 
         "return NotFound where json file does not exist" in {
           val headers = standardDesHeaders() :+ "OVERRIDE_EMPREF" -> "ZZZ%2FJKLJLJL"
+
           val request = FakeRequest(GET, "/sandbox/data/paye/employer/840/MODES17/designatory-details")
             .withHeaders(headers *)
 

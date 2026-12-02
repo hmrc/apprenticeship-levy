@@ -16,14 +16,11 @@
 
 package utils
 
-import org.scalatest.matchers.must.Matchers
-import org.scalatest.wordspec.AnyWordSpec
-
 import java.time.{LocalDateTime, ZoneOffset}
 
-class IntervalSpec extends AnyWordSpec with Matchers {
+class IntervalSpec extends SpecBase {
 
-  val zoneOffset = ZoneOffset.UTC
+  private val zoneOffset = ZoneOffset.UTC
 
   "intervals" must {
     "have an overlap between two intervals where instants overlap" in {
@@ -111,5 +108,4 @@ class IntervalSpec extends AnyWordSpec with Matchers {
       contains mustBe false
     }
   }
-
 }

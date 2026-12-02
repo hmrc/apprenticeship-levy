@@ -18,13 +18,7 @@ package journeys
 
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.http.Fault
-import org.scalatest.matchers.must.Matchers.*
-import org.scalatest.wordspec.AnyWordSpec
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import play.api.Application
 import play.api.http.Status.*
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{
@@ -36,28 +30,17 @@ import play.api.test.Helpers.{
   status,
   writeableOf_AnyContentAsEmpty
 }
-import util.StubbingData.*
-import util.WireMockHelper
+import util.ISpecBase
 
 class FractionsCalculationDateEndpointISpec
-    extends AnyWordSpec
-    with GuiceOneAppPerSuite
-    with WireMockHelper
-    with ScalaCheckPropertyChecks {
-
-  override def fakeApplication(): Application = {
-    val conf = wireMockConfiguration(server.port())
-    GuiceApplicationBuilder()
-      .configure(conf)
-      .build()
-  }
+  extends ISpecBase {
 
   "Fractions Calculation Date Endpoint" when {
     Seq("/sandbox", "").foreach { context =>
       s"calling $context/fraction-calculation-date" when {
         "no backend systems failing" must {
           "return date" in {
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -69,12 +52,10 @@ class FractionsCalculationDateEndpointISpec
 
         "backend systems failing" must {
           "return http status 503 when connection closed" in {
-            stubGetServerWithId(
-              aResponse()
-                .withFault(Fault.MALFORMED_RESPONSE_CHUNK),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withFault(Fault.MALFORMED_RESPONSE_CHUNK),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -84,13 +65,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 408 when timed out" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(OK)
-                .withFixedDelay(1000 * 60),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(OK)
+              .withFixedDelay(1000 * 60),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -102,12 +81,10 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 503 when empty response" in {
-            stubGetServerWithId(
-              aResponse()
-                .withFault(Fault.EMPTY_RESPONSE),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withFault(Fault.EMPTY_RESPONSE),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -117,13 +94,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 404 when DES HTTP 404" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(NOT_FOUND)
-                .withBody("""{"reason" : "Not found"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(NOT_FOUND)
+              .withBody("""{"reason" : "Not found"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -135,13 +110,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 503 when DES HTTP 500" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(INTERNAL_SERVER_ERROR)
-                .withBody("""{"reason" : "DES not working"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(INTERNAL_SERVER_ERROR)
+              .withBody("""{"reason" : "DES not working"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -153,13 +126,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 503 when DES HTTP 503" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(SERVICE_UNAVAILABLE)
-                .withBody("""{"reason" : "Backend systems not working"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(SERVICE_UNAVAILABLE)
+              .withBody("""{"reason" : "Backend systems not working"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -171,17 +142,15 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 401 when DES HTTP 401" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(UNAUTHORIZED)
-                .withBody("""{"reason" : "Not authorized"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(UNAUTHORIZED)
+              .withBody("""{"reason" : "Not authorized"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
-            status(result) mustBe 401
+            status(result) mustBe UNAUTHORIZED
             contentType(result) mustBe Some("application/json")
             contentAsJson(result) mustBe Json.parse(
               """{"code":"DES_ERROR_UNAUTHORIZED","message":"DES unauthorised error"}"""
@@ -189,13 +158,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 403 when DES HTTP 403" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(FORBIDDEN)
-                .withBody("""{"reason" : "Forbidden"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(FORBIDDEN)
+              .withBody("""{"reason" : "Forbidden"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -207,13 +174,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 429 when DES HTTP 429" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(TOO_MANY_REQUESTS)
-                .withBody("""{"reason" : "Drowning in requests"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(TOO_MANY_REQUESTS)
+              .withBody("""{"reason" : "Drowning in requests"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -225,13 +190,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 408 when DES HTTP 408" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(REQUEST_TIMEOUT)
-                .withBody("""{"reason" : "Not responding"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(REQUEST_TIMEOUT)
+              .withBody("""{"reason" : "Not responding"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -243,13 +206,11 @@ class FractionsCalculationDateEndpointISpec
           }
 
           "return http status 503 when DES HTTP 409" in {
-            stubGetServerWithId(
-              aResponse()
-                .withStatus(CONFLICT)
-                .withBody("""{"reason" : "Some 4xxx error"}"""),
-              "/apprenticeship-levy/fraction-calculation-date"
-            )
-            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders() *)
+            stubGetServerWithId(aResponse()
+              .withStatus(CONFLICT)
+              .withBody("""{"reason" : "Some 4xxx error"}"""),
+              "/apprenticeship-levy/fraction-calculation-date")
+            val request = FakeRequest(GET, s"$context/fraction-calculation-date").withHeaders(standardDesHeaders()*)
 
             val result = route(app, request).get
 
@@ -261,5 +222,4 @@ class FractionsCalculationDateEndpointISpec
       }
     }
   }
-
 }

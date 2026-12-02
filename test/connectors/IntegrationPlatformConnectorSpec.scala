@@ -19,11 +19,11 @@ package connectors
 import config.AppContext
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, RequestId}
-import utils.AppLevyUnitSpec
+import utils.SpecBase
 
 import java.util.UUID.randomUUID
 
-class IntegrationPlatformConnectorSpec extends AppLevyUnitSpec {
+class IntegrationPlatformConnectorSpec extends SpecBase {
 
   private val connector = new SandboxIntegrationPlatformConnector(mock[HttpClientV2], mock[AppContext])
 

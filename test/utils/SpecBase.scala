@@ -16,18 +16,16 @@
 
 package utils
 
-import config.AppContext
-import org.mockito.Mockito.when
-import play.api.Mode
+import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
+import org.scalatest.matchers.must.Matchers
+import org.scalatest.OptionValues
+import org.scalatest.wordspec.AnyWordSpec
+import org.scalatestplus.mockito.MockitoSugar
 
-object MockAppContext extends AppLevyUnitSpec {
-  val mocked = mock[AppContext]
-
-  when(mocked.mode).thenReturn(Mode.Test)
-
-  def reset() = {
-    org.mockito.Mockito.reset(mocked)
-    when(mocked.mode).thenReturn(Mode.Test)
-  }
-
-}
+trait SpecBase
+  extends AnyWordSpec
+  with Matchers
+  with MockitoSugar
+  with OptionValues
+  with ScalaFutures
+  with IntegrationPatience
